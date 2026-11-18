@@ -76,7 +76,7 @@ export function AnimatedProgress({
             "h-full rounded-full transition-all duration-1000 ease-out",
             variantStyles[variant],
             striped &&
-              "bg-[length:0.75rem_0.75rem] bg-[linear-gradient(45deg,rgba(255,255,255,.2)_25%,transparent_25%,transparent_50%,rgba(255,255,255,.2)_50%,rgba(255,255,255,.2)_75%,transparent_75%,transparent)]",
+              "bg-size-[0.75rem_0.75rem] bg-[linear-gradient(45deg,rgba(255,255,255,.2)_25%,transparent_25%,transparent_50%,rgba(255,255,255,.2)_50%,rgba(255,255,255,.2)_75%,transparent_75%,transparent)]",
           )}
           style={{ width: `${width}%` }}
         />
