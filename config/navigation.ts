@@ -16,6 +16,8 @@ import {
   ShoppingCart,
   Table,
   User,
+  Users,
+  FolderOpen,
 } from "lucide-react";
 
 export const navigation: NavGroup[] = [
@@ -23,6 +25,19 @@ export const navigation: NavGroup[] = [
     label: "Main",
     items: [
       { title: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+    ],
+  },
+  {
+    label: "Master Data",
+    items: [
+      {
+        title: "User Management",
+        href: "/pages/user",
+        icon: Users,
+        children: [
+          { title: "User List", href: "/pages/user/list" },
+        ],
+      },
     ],
   },
   {
@@ -122,6 +137,44 @@ export const navigation: NavGroup[] = [
   {
     label: "Modules",
     items: [
+    {
+        title: "Kependudukan",
+        href: "/modules/kependudukan",
+        icon: FolderOpen,
+        children: [
+          { title: "Kelola Administrasi", href: "/modules/kependudukan/administrasi" },
+          { title: "Kelola Kartu Keluarga", href: "/modules/kependudukan/kartu_keluarga" },
+          { title: "Kelola Bantuan Sosial", href: "/modules/kependudukan/bantuan_sosial" },
+        ],
+      },
+    {
+        title: "Keuangan",
+        href: "/modules/keuangan",
+        icon: FolderOpen,
+        children: [
+          { title: "Kelola Iuran", href: "/modules/keuangan/iuran" },
+          { title: "Kelola Sumbangan", href: "/modules/keuangan/sumbangan" },
+          { title: "Kelola Pengeluaran", href: "/modules/keuangan/pengeluaran" },
+        ],
+      },
+    {
+        title: "Pelayanan",
+        href: "/modules/pelayanan",
+        icon: FolderOpen,
+        children: [
+          { title: "Kelola Surat Pengantar", href: "/modules/pelayanan/surat_pengantar" },
+          { title: "Kelola Laporan Warga", href: "/modules/pelayanan/laporan_warga" },
+        ],
+      },
+    {
+        title: "Inventaris",
+        href: "/modules/inventaris",
+        icon: FolderOpen,
+        children: [
+          { title: "Kelola Aset", href: "/modules/inventaris/aset" },
+          { title: "Kelola Jadwal Pinjaman", href: "/modules/inventaris/jadwal_pinjaman" },
+        ],
+      },
       {
         title: "Forms",
         href: "/modules/forms",
