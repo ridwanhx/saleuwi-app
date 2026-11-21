@@ -11,3 +11,31 @@ export async function retrieveUsers() {
 
     return users;
 }
+
+export async function createUser(payload: {
+    name?: string | null;
+    email: string;
+}) {
+    // cek apakah email sudah ada
+    const existingUser = await prisma.user.findUnique({
+        where: { email: payload.email },
+    });
+
+    // beri kondisi
+    // jika existing user mengembalikan nilai, throw Error
+    if (existingUser) {
+        throw new Error("EMAIL_ALREADY_EXISTS");
+    }
+
+    return await prisma.user.create({
+        data: {
+            name: payload.name || null,
+            email: payload.email,
+        },
+        select: {
+            id: true,
+            name: true,
+            email: true,
+        },
+    });
+}

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import AdvancedTablesPage from "./view";
+import UserListPage from "./view";
 
 export const metadata: Metadata = {
   title: "User List",
 };
 
-export default AdvancedTablesPage;
+export default UserListPage;
