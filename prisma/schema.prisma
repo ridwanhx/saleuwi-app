@@ -12,17 +12,186 @@ datasource db {
   provider = "postgresql"
 }
 
+enum StatusUser {
+  AKTIF
+  NONAKTIF
+  TERKUNCI
+
+  @@map("status_user")
+}
+
+enum LevelScope {
+  RW
+  RT
+  SELF
+
+  @@map("level_scope")
+}
+
 model User { 
-  id    Int     @id @default(autoincrement()) 
-  email String  @unique
-  name  String?
-  posts Post[]
-} 
-model Post { 
-  id        Int     @id @default(autoincrement()) 
-  title     String
-  content   String?
-  published Boolean @default(false) 
-  authorId  Int
-  author    User    @relation(fields: [authorId], references: [id]) 
+  id                String     @id @default(uuid(7)) @db.Uuid 
+  nik               String?    @unique @db.VarChar(20)
+  email             String?    @unique @db.VarChar(255)
+  noHp              String?    @unique @map("no_hp") @db.VarChar(16)
+  passwordHash      String?    @map("password_hash") @db.Text
+  wargaId           String?    @unique @map("warga_id") @db.Uuid
+  status            StatusUser @default(AKTIF)
+  emailVerifiedAt   DateTime?   @map("email_verified_at") @db.Timestamptz
+  lastLoginAt       DateTime?  @map("last_login_at") @db.Timestamptz
+  createdAt         DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime   @updatedAt @map("updated_at") @db.Timestamptz
+
+  userRoles      UserRole[]
+  berkasDiunggah Berkas[]
+
+  warga Warga? @relation(fields: [wargaId], references: [id], onDelete: SetNull)
+  
+  @@map("users")
+}
+
+model Warga { 
+  id           String        @id @default(uuid(7)) @db.Uuid
+  user         User?
+  
+  @@map("warga")
+}
+
+model Role { 
+  id           Int        @id @default(autoincrement()) @db.SmallInt 
+  kode         String?    @unique @db.VarChar(30)
+  nama         String?    @unique @db.VarChar(60)
+  levelScope   StatusUser @map("level_scope")
+
+  permissions  RolePermission[]
+  userRoles      UserRole[]
+  
+  @@map("roles")
+}
+
+model Permission { 
+  id           Int        @id @default(autoincrement()) @db.SmallInt 
+  kode         String?    @unique @db.VarChar(60)
+  deskripsi    String?    @db.Text
+
+  roles        RolePermission[]
+  
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId           Int  @map("role_id") @db.SmallInt
+  permissionId     Int  @map("permission_id") @db.SmallInt
+
+  role        Role        @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission  Permission   @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model UserRole {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  roleId        Int       @map("role_id") @db.SmallInt
+  rwId          String?   @map("rw_id") @db.Uuid
+  rtId          String?   @map("rt_id") @db.Uuid
+  berlakuMulai  DateTime  @map("berlaku_mulai") @db.Date
+  berlakuSampai DateTime? @map("berlaku_sampai") @db.Date
+  isAktif       Boolean   @default(true) @map("is_aktif")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role  @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  rw   Rw?   @relation(fields: [rwId], references: [id], onDelete: SetNull)
+  rt   Rt?   @relation(fields: [rtId], references: [id], onDelete: SetNull)
+
+  @@index([userId, isAktif])
+  @@map("user_roles")
+}
+
+model Rw {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  kode           String    @unique @db.VarChar(20)
+  nama           String    @db.VarChar(100)
+  kelurahan      String    @db.VarChar(100)
+  kecamatan      String    @db.VarChar(100)
+  kotaKabupaten  String    @map("kota_kabupaten") @db.VarChar(100)
+  provinsi       String    @db.VarChar(100)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  userRoles      UserRole[]
+  rt        Rt[]
+
+  @@map("rw")
+}
+
+model Rt {
+  id        String     @id @default(uuid(7)) @db.Uuid
+  rwId      String     @map("rw_id") @db.Uuid
+  nomor     Int        @db.SmallInt
+  nama      String?    @db.VarChar(100)
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz
+
+  rw        Rw         @relation(fields: [rwId], references: [id], onDelete: Restrict)
+  userRoles UserRole[]
+  settings  RtSetting[]
+
+  @@unique([rwId, nomor])
+  @@map("rt")
+}
+
+model RtSetting {
+  rtId      String   @map("rt_id") @db.Uuid
+  kunci     String   @db.VarChar(60)
+  nilai     Json     @db.JsonB
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  rt Rt @relation(fields: [rtId], references: [id], onDelete: Cascade)
+
+  @@id([rtId, kunci])
+  @@map("rt_settings")
+}
+
+model Berkas {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  storageKey     String   @unique @map("storage_key") @db.Text
+  namaAsli       String   @map("nama_asli") @db.VarChar(255)
+  mimeType       String   @map("mime_type") @db.VarChar(100)
+  ukuranBytes    BigInt   @map("ukuran_bytes") @db.BigInt
+  checksumSha256 String   @map("checksum_sha256") @db.Char(64)
+  diunggahOleh   String   @map("diunggah_oleh") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  uploader User @relation(fields: [diunggahOleh], references: [id], onDelete: Restrict)
+
+  @@map("berkas")
+}
+
+model RefAgama {
+  id   Int    @id @default(autoincrement()) @db.SmallInt
+  kode String @unique @db.VarChar(10)
+  nama String @db.VarChar(50)
+
+  @@map("ref_agama")
+}
+
+model RefPendidikan {
+  id     Int    @id @default(autoincrement()) @db.SmallInt
+  kode   String @unique @db.VarChar(10)
+  nama   String @db.VarChar(60)
+  urutan Int    @db.SmallInt
+
+  @@map("ref_pendidikan")
+}
+
+model RefPekerjaan {
+  id   Int    @id @default(autoincrement()) @db.SmallInt
+  kode String @unique @db.VarChar(10)
+  nama String @db.VarChar(100)
+
+  @@map("ref_pekerjaan")
 }

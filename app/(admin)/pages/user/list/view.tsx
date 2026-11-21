@@ -8,102 +8,95 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { GradientCard } from "@/components/ui/gradient-card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { cn, formatCurrency } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import {
-  AlertTriangle,
-  BadgeDollarSign,
-  Boxes,
   Check,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Eye,
-  Package,
+  Lock,
+  Mail,
   Pencil,
+  Phone,
   Plus,
   RefreshCcw,
   Search,
-  SlidersHorizontal,
   Trash2,
   User as UserIcon,
+  Users,
   X,
+  XCircle,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CreateUserModal } from "../_components/create-user-modal";
 
+type UserStatus = "AKTIF" | "NONAKTIF" | "TERKUNCI";
+
 type User = {
-  id: number;
-  email: string;
-  name: string | null;
+  id: string;
+  nik: string | null;
+  email: string | null;
+  noHp: string | null;
+  wargaId: string | null;
+  status: UserStatus | string;
+  lastLoginAt?: string | Date | null;
+  createdAt?: string | Date | null;
 };
 
-// Opsi statis untuk filter (nanti bisa disesuaikan dengan role/status user)
-const categoryFilters = ["All categories", "Admin", "Resident", "Collector"];
-
 const statusFilterOptions = [
-  { id: "all", label: "All status" },
-  { id: "active", label: "Active" },
-  { id: "inactive", label: "Inactive" },
-  { id: "pending", label: "Pending" },
+  { id: "ALL", label: "Semua status" },
+  { id: "AKTIF", label: "Aktif" },
+  { id: "NONAKTIF", label: "Nonaktif" },
+  { id: "TERKUNCI", label: "Terkunci" },
 ] as const;
 
 type StatusFilterId = (typeof statusFilterOptions)[number]["id"];
 
-const stats = [
-  {
-    title: "Total products",
-    value: 5,
-    icon: <Boxes className="h-4 w-4" />,
-    variant: "primary" as const,
-  },
-  {
-    title: "In stock",
-    value: 27,
-    icon: <Package className="h-4 w-4" />,
-    variant: "success" as const,
-  },
-  {
-    title: "Low stock",
-    value: 9,
-    icon: <AlertTriangle className="h-4 w-4" />,
-    variant: "warning" as const,
-  },
-  {
-    title: "Inventory value",
-    value: formatCurrency(7927000),
-    icon: <BadgeDollarSign className="h-4 w-4" />,
-    variant: "info" as const,
-  },
-];
+function getUserTitle(user: User): string {
+  return user.email || user.nik || user.noHp || `User (${user.id.slice(0, 8)}...)`;
+}
+
+function getStatusBadge(status?: string | null) {
+  switch ((status || "AKTIF").toUpperCase()) {
+    case "AKTIF":
+      return { label: "Aktif", variant: "success" as const };
+    case "NONAKTIF":
+      return { label: "Nonaktif", variant: "secondary" as const };
+    case "TERKUNCI":
+      return { label: "Terkunci", variant: "destructive" as const };
+    default:
+      return { label: status || "-", variant: "secondary" as const };
+  }
+}
+
+function formatDateTime(value?: string | Date | null): string {
+  if (!value) return "-";
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "-";
+  return date.toLocaleString("id-ID", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+}
 
 export default function UserListPage() {
-  // State data API
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  // State Filter & Pencarian (Static UI)
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("All categories");
-  const [statusFilter, setStatusFilter] = useState<StatusFilterId>("all");
-  const [advancedOpen, setAdvancedOpen] = useState(false);
-  const [minDateOrValue, setMinDateOrValue] = useState("");
-  const [maxDateOrValue, setMaxDateOrValue] = useState("");
+  const [statusFilter, setStatusFilter] = useState<StatusFilterId>("ALL");
 
-  // State Selection, Banner & Pagination (Static UI)
-  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [selected, setSelected] = useState<Set<string>>(new Set());
   const [banner, setBanner] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [page, setPage] = useState(1);
   const pageSize = 5;
-  const totalPages = Math.max(1, Math.ceil(users.length / pageSize));
 
   const clearFilters = () => {
     setQuery("");
-    setCategory("All categories");
-    setStatusFilter("all");
-    setMinDateOrValue("");
-    setMaxDateOrValue("");
-    setAdvancedOpen(false);
+    setStatusFilter("ALL");
     setPage(1);
   };
 
@@ -115,11 +108,22 @@ export default function UserListPage() {
         const res = await fetch("/api/users");
         const result = await res.json();
 
-        if (!ignore && result.status) {
+        if (!ignore && result.status && Array.isArray(result.data)) {
           setUsers(result.data);
+        } else if (!ignore && !result.status) {
+          setBanner({
+            type: "error",
+            text: result.message || "Gagal memuat data user.",
+          });
         }
       } catch (error) {
-        console.error("Gagal fetch users: ", error);
+        console.error("Gagal fetch users:", error);
+        if (!ignore) {
+          setBanner({
+            type: "error",
+            text: "Terjadi kesalahan jaringan saat memuat data user.",
+          });
+        }
       } finally {
         if (!ignore) {
           setLoading(false);
@@ -141,23 +145,95 @@ export default function UserListPage() {
       const res = await fetch("/api/users");
       const result = await res.json();
 
-      if (result.status) {
+      if (result.status && Array.isArray(result.data)) {
         setUsers(result.data);
-        setBanner({ type: "success", text: "Data berhasil diperbarui." });
+        setSelected(new Set());
+        setBanner({ type: "success", text: "Data user berhasil diperbarui." });
+      } else {
+        setBanner({
+          type: "error",
+          text: result.message || "Gagal memperbarui data user.",
+        });
       }
     } catch (error) {
-      console.error("Gagal refresh users: ", error);
+      console.error("Gagal refresh users:", error);
+      setBanner({ type: "error", text: "Terjadi kesalahan saat memuat ulang data." });
     } finally {
       setLoading(false);
     }
   };
 
-  // Handler Checkbox Selection
+  const filteredUsers = useMemo(() => {
+    const q = query.trim().toLowerCase();
+
+    return users.filter((user) => {
+      const normalizedStatus = (user.status || "AKTIF").toUpperCase();
+      if (statusFilter !== "ALL" && normalizedStatus !== statusFilter) {
+        return false;
+      }
+
+      if (!q) return true;
+
+      return (
+        (user.nik || "").toLowerCase().includes(q) ||
+        (user.email || "").toLowerCase().includes(q) ||
+        (user.noHp || "").toLowerCase().includes(q) ||
+        (user.wargaId || "").toLowerCase().includes(q)
+      );
+    });
+  }, [users, query, statusFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+
+  const paginatedUsers = useMemo(() => {
+    const start = (safePage - 1) * pageSize;
+    return filteredUsers.slice(start, start + pageSize);
+  }, [filteredUsers, safePage, pageSize]);
+
+  const stats = useMemo(() => {
+    const total = users.length;
+    const aktif = users.filter((u) => (u.status || "").toUpperCase() === "AKTIF").length;
+    const nonaktif = users.filter((u) => (u.status || "").toUpperCase() === "NONAKTIF").length;
+    const terkunci = users.filter((u) => (u.status || "").toUpperCase() === "TERKUNCI").length;
+
+    return [
+      {
+        title: "Total User",
+        value: total,
+        icon: <Users className="h-4 w-4" />,
+        variant: "primary" as const,
+      },
+      {
+        title: "Aktif",
+        value: aktif,
+        icon: <CheckCircle2 className="h-4 w-4" />,
+        variant: "success" as const,
+      },
+      {
+        title: "Nonaktif",
+        value: nonaktif,
+        icon: <XCircle className="h-4 w-4" />,
+        variant: "info" as const,
+      },
+      {
+        title: "Terkunci",
+        value: terkunci,
+        icon: <Lock className="h-4 w-4" />,
+        variant: "warning" as const,
+      },
+    ];
+  }, [users]);
+
   const onSelectAll = (checked: boolean) => {
-    setSelected(checked ? new Set(users.map((u) => u.id)) : new Set());
+    if (checked) {
+      setSelected(new Set(paginatedUsers.map((u) => u.id)));
+    } else {
+      setSelected(new Set());
+    }
   };
 
-  const onToggleOne = (id: number) => {
+  const onToggleOne = (id: string) => {
     setSelected((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -167,43 +243,45 @@ export default function UserListPage() {
   };
 
   const onBatchDelete = () => {
-    // Nanti hubungkan ke API DELETE batch
     setBanner({
-      type: "success",
-      text: `${selected.size} data terpilih dihapus (Simulasi Static).`,
+      type: "error",
+      text: `${selected.size} user dipilih — endpoint DELETE belum tersedia di API.`,
     });
-    setSelected(new Set());
   };
+
+  const hasActiveFilter = Boolean(query.trim()) || statusFilter !== "ALL";
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex justify-between items-end">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <PageHeader
-          title="Advanced Tables"
-          description="Tables with sorting, filtering, selection and pagination."
+          title="Manajemen User"
+          description="Kelola data akun pengguna berdasarkan NIK, email, atau nomor HP."
         />
 
-        <Button onClick={() => setIsModalOpen(true)}>
-          <Plus className="h-4 w-4" />
-          Create User
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={handleRefreshUsers} disabled={loading}>
+            <RefreshCcw className={cn("h-4 w-4", loading && "animate-spin")} />
+            Refresh
+          </Button>
+          <Button onClick={() => setIsModalOpen(true)}>
+            <Plus className="h-4 w-4" />
+            Create User
+          </Button>
+        </div>
       </div>
 
-      {/* Stats Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((s) => (
           <GradientCard key={s.title} {...s} />
         ))}
       </div>
 
-      {/* Main Table Card */}
       <Card>
-        {/* Filter Toolbar */}
         <CardContent className="p-5">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-1 flex-col gap-3 md:flex-row md:items-center">
-              <div className="md:w-64">
+              <div className="md:w-72">
                 <Input
                   icon={<Search className="h-4 w-4" />}
                   value={query}
@@ -211,53 +289,27 @@ export default function UserListPage() {
                     setQuery(e.target.value);
                     setPage(1);
                   }}
-                  placeholder="Search users..."
+                  placeholder="Cari NIK, email, no. HP, atau warga ID..."
                 />
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <Select
-                  aria-label="Filter by category"
-                  value={category}
-                  onChange={(e) => {
-                    setCategory(e.target.value);
-                    setPage(1);
-                  }}
-                >
-                  {categoryFilters.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </Select>
-
-                <Select
-                  aria-label="Filter by status"
-                  value={statusFilter}
-                  onChange={(e) => {
-                    setStatusFilter(e.target.value as StatusFilterId);
-                    setPage(1);
-                  }}
-                >
-                  {statusFilterOptions.map((o) => (
-                    <option key={o.id} value={o.id}>
-                      {o.label}
-                    </option>
-                  ))}
-                </Select>
-
-                <Button
-                  size="sm"
-                  variant={advancedOpen ? "default" : "outline"}
-                  onClick={() => setAdvancedOpen((v) => !v)}
-                >
-                  <SlidersHorizontal className="h-4 w-4" />
-                  Advanced
-                </Button>
-              </div>
+              <Select
+                aria-label="Filter by status"
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value as StatusFilterId);
+                  setPage(1);
+                }}
+              >
+                {statusFilterOptions.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.label}
+                  </option>
+                ))}
+              </Select>
             </div>
 
-            {(query || category !== "All categories" || statusFilter !== "all" || advancedOpen) && (
+            {hasActiveFilter && (
               <Button
                 size="sm"
                 variant="ghost"
@@ -265,39 +317,11 @@ export default function UserListPage() {
                 className="justify-start lg:justify-center"
               >
                 <RefreshCcw className="h-4 w-4" />
-                Reset
+                Reset filter
               </Button>
             )}
           </div>
 
-          {/* Panel Filter Advanced */}
-          {advancedOpen && (
-            <div className="mt-4 flex flex-wrap items-end gap-4 rounded-lg border border-border bg-muted/30 p-4 animate-fade-in">
-              <div className="w-full sm:w-44">
-                <Input
-                  label="Min filter"
-                  type="text"
-                  value={minDateOrValue}
-                  onChange={(e) => setMinDateOrValue(e.target.value)}
-                  placeholder="Contoh: 0"
-                />
-              </div>
-              <div className="w-full sm:w-44">
-                <Input
-                  label="Max filter"
-                  type="text"
-                  value={maxDateOrValue}
-                  onChange={(e) => setMaxDateOrValue(e.target.value)}
-                  placeholder="Contoh: 500"
-                />
-              </div>
-              <p className="pb-2 text-xs text-muted-foreground">
-                Tambahkan parameter filter lanjutan di sini (misal: rentang tanggal atau nilai).
-              </p>
-            </div>
-          )}
-
-          {/* Notification Banner */}
           {banner && (
             <div
               className={cn(
@@ -322,32 +346,30 @@ export default function UserListPage() {
           )}
         </CardContent>
 
-        {/* Table Body */}
         <CardContent className="p-0">
-          {/* Batch Selection Bar */}
           {selected.size > 0 && (
             <div className="flex items-center justify-between gap-3 border-b border-border bg-primary/5 px-5 py-3 text-sm animate-fade-in">
               <span>
-                <strong>{selected.size}</strong> selected
+                <strong>{selected.size}</strong> user dipilih
               </span>
               <Button size="sm" variant="destructive" onClick={onBatchDelete}>
                 <Trash2 className="h-4 w-4" />
-                Delete selected
+                Hapus terpilih
               </Button>
             </div>
           )}
 
           {loading ? (
             <div className="p-8 text-center text-sm text-muted-foreground">
-              Loading users...
+              Memuat data user...
             </div>
-          ) : users.length === 0 ? (
+          ) : filteredUsers.length === 0 ? (
             <EmptyState
               className="m-4"
-              icon={<Package className="h-8 w-8" />}
-              title="No data found"
-              description="Try adjusting your search or filter parameters."
-              action={{ label: "Clear filters", onClick: clearFilters }}
+              icon={<UserIcon className="h-8 w-8" />}
+              title="Data user tidak ditemukan"
+              description="Coba ubah kata kunci pencarian atau filter status."
+              action={{ label: "Reset filter", onClick: clearFilters }}
             />
           ) : (
             <div className="overflow-x-auto">
@@ -358,34 +380,40 @@ export default function UserListPage() {
                       <input
                         type="checkbox"
                         className="h-4 w-4 accent-primary"
-                        checked={users.length > 0 && selected.size === users.length}
+                        checked={
+                          paginatedUsers.length > 0 &&
+                          paginatedUsers.every((u) => selected.has(u.id))
+                        }
                         onChange={(e) => onSelectAll(e.target.checked)}
                         aria-label="Select all"
                       />
                     </th>
                     <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                      User / Item
+                      Akun / Identitas
                     </th>
                     <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                      Category
+                      NIK
                     </th>
                     <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                      Price / Info
+                      Kontak (Email / No. HP)
                     </th>
                     <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                      Progress / Stock
+                      Login Terakhir
                     </th>
                     <th className="px-4 py-3 text-left font-medium text-muted-foreground">
                       Status
                     </th>
                     <th className="py-3 pr-4 text-right font-medium text-muted-foreground">
-                      Actions
+                      Aksi
                     </th>
                   </tr>
                 </thead>
                 <tbody>
-                  {users.map((user) => {
+                  {paginatedUsers.map((user) => {
                     const isSelected = selected.has(user.id);
+                    const title = getUserTitle(user);
+                    const badge = getStatusBadge(user.status);
+
                     return (
                       <tr
                         key={user.id}
@@ -400,12 +428,12 @@ export default function UserListPage() {
                             className="h-4 w-4 accent-primary"
                             checked={isSelected}
                             onChange={() => onToggleOne(user.id)}
-                            aria-label={`Select ${user.name ?? user.email}`}
+                            aria-label={`Select ${title}`}
                           />
                         </td>
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-3">
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-sky-500 to-blue-600 text-white">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-linear-to-br from-sky-500 to-blue-600 text-white">
                               <UserIcon className="h-5 w-5" />
                             </div>
                             <div className="min-w-0">
@@ -413,37 +441,34 @@ export default function UserListPage() {
                                 href={`/users/${user.id}`}
                                 className="block truncate font-medium transition-colors hover:text-primary"
                               >
-                                {user.name || "Unnamed User"}
+                                {title}
                               </Link>
-                              <p className="text-xs text-muted-foreground">{user.email}</p>
+                              <p className="text-xs text-muted-foreground">
+                                {user.wargaId ? `Warga ID: ${user.wargaId}` : `ID: ${user.id}`}
+                              </p>
                             </div>
                           </div>
                         </td>
-                        <td className="px-4 py-3">
-                          <Badge variant="secondary">Default Role</Badge>
+                        <td className="px-4 py-3 font-mono text-xs">
+                          {user.nik || <span className="text-muted-foreground">-</span>}
                         </td>
                         <td className="px-4 py-3">
-                          <div className="flex flex-col">
-                            <span className="font-medium">{formatCurrency(89000)}</span>
-                            <span className="text-xs text-muted-foreground">
-                              <span className="line-through">{formatCurrency(350000)}</span>{" "}
-                              <span className="font-medium text-success">-75%</span>
+                          <div className="flex flex-col gap-1 text-xs">
+                            <span className="inline-flex items-center gap-1.5">
+                              <Mail className="h-3.5 w-3.5 text-muted-foreground" />
+                              {user.email || <span className="text-muted-foreground">-</span>}
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                              <Phone className="h-3.5 w-3.5 text-muted-foreground" />
+                              {user.noHp || <span className="text-muted-foreground">-</span>}
                             </span>
                           </div>
                         </td>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-2">
-                            <span className="font-medium text-warning">25</span>
-                            <div className="h-1.5 w-16 overflow-hidden rounded-full bg-muted">
-                              <div
-                                className="h-full rounded-full bg-warning"
-                                style={{ width: "25%" }}
-                              />
-                            </div>
-                          </div>
+                        <td className="px-4 py-3 text-xs text-muted-foreground">
+                          {formatDateTime(user.lastLoginAt)}
                         </td>
                         <td className="px-4 py-3">
-                          <Badge variant="success">Active</Badge>
+                          <Badge variant={badge.variant}>{badge.label}</Badge>
                         </td>
                         <td className="px-4 py-3">
                           <div className="flex items-center justify-end gap-1">
@@ -465,7 +490,7 @@ export default function UserListPage() {
                               onClick={() =>
                                 setBanner({
                                   type: "error",
-                                  text: `Simulasi hapus user ID: ${user.id}`,
+                                  text: `Hapus user ID ${user.id} belum tersedia di API.`,
                                 })
                               }
                               aria-label="Delete"
@@ -484,26 +509,26 @@ export default function UserListPage() {
           )}
         </CardContent>
 
-        {/* Footer Info & Pagination (Selalu tampil saat data ada untuk kebutuhan template) */}
-        {!loading && users.length > 0 && (
+        {!loading && filteredUsers.length > 0 && (
           <div className="flex flex-col items-center justify-between gap-3 border-t border-border px-5 py-3 sm:flex-row">
             <p className="text-sm text-muted-foreground">
-              Showing{" "}
+              Menampilkan{" "}
               <span className="font-medium text-foreground">
-                {(page - 1) * pageSize + 1}
+                {(safePage - 1) * pageSize + 1}
               </span>
               –
               <span className="font-medium text-foreground">
-                {Math.min(page * pageSize, users.length)}
+                {Math.min(safePage * pageSize, filteredUsers.length)}
               </span>{" "}
-              of <span className="font-medium text-foreground">{users.length}</span>
+              dari{" "}
+              <span className="font-medium text-foreground">{filteredUsers.length}</span> data
             </p>
 
             <div className="flex items-center gap-1">
               <Button
                 size="icon-sm"
                 variant="outline"
-                disabled={page <= 1}
+                disabled={safePage <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 aria-label="Previous page"
               >
@@ -516,7 +541,7 @@ export default function UserListPage() {
                   onClick={() => setPage(n)}
                   className={cn(
                     "flex h-8 w-8 items-center justify-center rounded-md text-sm font-medium transition-colors",
-                    n === page
+                    n === safePage
                       ? "bg-primary text-primary-foreground"
                       : "text-muted-foreground hover:bg-muted hover:text-foreground",
                   )}
@@ -528,7 +553,7 @@ export default function UserListPage() {
               <Button
                 size="icon-sm"
                 variant="outline"
-                disabled={page >= totalPages}
+                disabled={safePage >= totalPages}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 aria-label="Next page"
               >
