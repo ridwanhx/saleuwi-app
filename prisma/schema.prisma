@@ -12,6 +12,10 @@ datasource db {
   provider = "postgresql"
 }
 
+// ==========================================
+// ENUMS
+// ==========================================
+
 enum StatusUser {
   AKTIF
   NONAKTIF
@@ -28,62 +32,133 @@ enum LevelScope {
   @@map("level_scope")
 }
 
-model User { 
-  id                String     @id @default(uuid(7)) @db.Uuid 
-  nik               String?    @unique @db.VarChar(20)
-  email             String?    @unique @db.VarChar(255)
-  noHp              String?    @unique @map("no_hp") @db.VarChar(16)
-  passwordHash      String?    @map("password_hash") @db.Text
-  wargaId           String?    @unique @map("warga_id") @db.Uuid
-  status            StatusUser @default(AKTIF)
-  emailVerifiedAt   DateTime?   @map("email_verified_at") @db.Timestamptz
-  lastLoginAt       DateTime?  @map("last_login_at") @db.Timestamptz
-  createdAt         DateTime   @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt         DateTime   @updatedAt @map("updated_at") @db.Timestamptz
+enum StatusKk {
+  AKTIF
+  NONAKTIF
+
+  @@map("status_kk")
+}
+
+enum JenisKelamin {
+  LAKI_LAKI
+  PEREMPUAN
+
+  @@map("jenis_kelamin")
+}
+
+enum GolonganDarah {
+  A
+  B
+  AB
+  O
+  TIDAK_TAHU
+
+  @@map("golongan_darah")
+}
+
+enum StatusPerkawinan {
+  BELUM_KAWIN
+  KAWIN_TERCATAT
+  KAWIN_BELUM_TERCATAT
+  CERAI_HIDUP
+  CERAI_MATI
+
+  @@map("status_perkawinan")
+}
+
+enum HubunganKeluarga {
+  KEPALA_KELUARGA
+  SUAMI
+  ISTRI
+  ANAK
+  MENANTU
+  CUCU
+  ORANG_TUA
+  MERTUA
+  FAMILI_LAIN
+  PEMBANTU
+  LAINNYA
+
+  @@map("hubungan_keluarga")
+}
+
+enum Kewarganegaraan {
+  WNI
+  WNA
+
+  @@map("kewarganegaraan")
+}
+
+enum StatusWarga {
+  TETAP
+  KONTRAK
+  PINDAH
+  MENINGGAL
+
+  @@map("status_warga")
+}
+
+enum StatusBansos {
+  USULAN
+  TERVERIFIKASI
+  AKTIF
+  DICABUT
+  SELESAI
+
+  @@map("status_bansos")
+}
+
+
+model User {
+  id              String     @id @default(uuid(7)) @db.Uuid
+  nik             String?    @unique @db.VarChar(20)
+  email           String?    @unique @db.VarChar(255)
+  noHp            String?    @unique @map("no_hp") @db.VarChar(16)
+  passwordHash    String?    @map("password_hash") @db.Text
+  wargaId         String?    @unique @map("warga_id") @db.Uuid
+  status          StatusUser @default(AKTIF)
+  emailVerifiedAt DateTime?  @map("email_verified_at") @db.Timestamptz
+  lastLoginAt     DateTime?  @map("last_login_at") @db.Timestamptz
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz
 
   userRoles      UserRole[]
   berkasDiunggah Berkas[]
+  catatanStatusWarga WargaStatusHistory[]
 
   warga Warga? @relation(fields: [wargaId], references: [id], onDelete: SetNull)
-  
+
   @@map("users")
 }
 
-model Warga { 
-  id           String        @id @default(uuid(7)) @db.Uuid
-  user         User?
-  
-  @@map("warga")
-}
+model Role {
+  id         Int        @id @default(autoincrement()) @db.SmallInt
+  kode       String?    @unique @db.VarChar(30)
+  nama       String?    @unique @db.VarChar(60)
+  levelScope LevelScope @map("level_scope")
 
-model Role { 
-  id           Int        @id @default(autoincrement()) @db.SmallInt 
-  kode         String?    @unique @db.VarChar(30)
-  nama         String?    @unique @db.VarChar(60)
-  levelScope   StatusUser @map("level_scope")
+  permissions RolePermission[]
+  userRoles   UserRole[]
 
-  permissions  RolePermission[]
-  userRoles      UserRole[]
-  
   @@map("roles")
 }
 
-model Permission { 
-  id           Int        @id @default(autoincrement()) @db.SmallInt 
-  kode         String?    @unique @db.VarChar(60)
-  deskripsi    String?    @db.Text
+model Permission {
+  id        Int     @id @default(autoincrement()) @db.SmallInt
+  kode      String? @unique @db.VarChar(60)
+  deskripsi String? @db.Text
 
-  roles        RolePermission[]
-  
+  roles RolePermission[]
+
   @@map("permissions")
 }
 
 model RolePermission {
-  roleId           Int  @map("role_id") @db.SmallInt
-  permissionId     Int  @map("permission_id") @db.SmallInt
+  roleId       Int @map("role_id") @db.SmallInt
+  permissionId Int @map("permission_id") @db.SmallInt
 
-  role        Role        @relation(fields: [roleId], references: [id], onDelete: Cascade)
-  permission  Permission   @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
 
   @@id([roleId, permissionId])
   @@map("role_permissions")
@@ -101,43 +176,44 @@ model UserRole {
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
-  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  role Role  @relation(fields: [roleId], references: [id], onDelete: Restrict)
-  rw   Rw?   @relation(fields: [rwId], references: [id], onDelete: SetNull)
-  rt   Rt?   @relation(fields: [rtId], references: [id], onDelete: SetNull)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  rw   Rw?  @relation(fields: [rwId], references: [id], onDelete: SetNull)
+  rt   Rt?  @relation(fields: [rtId], references: [id], onDelete: SetNull)
 
   @@index([userId, isAktif])
   @@map("user_roles")
 }
 
 model Rw {
-  id             String    @id @default(uuid(7)) @db.Uuid
-  kode           String    @unique @db.VarChar(20)
-  nama           String    @db.VarChar(100)
-  kelurahan      String    @db.VarChar(100)
-  kecamatan      String    @db.VarChar(100)
-  kotaKabupaten  String    @map("kota_kabupaten") @db.VarChar(100)
-  provinsi       String    @db.VarChar(100)
-  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  id            String   @id @default(uuid(7)) @db.Uuid
+  kode          String   @unique @db.VarChar(20)
+  nama          String   @db.VarChar(100)
+  kelurahan     String   @db.VarChar(100)
+  kecamatan     String   @db.VarChar(100)
+  kotaKabupaten String   @map("kota_kabupaten") @db.VarChar(100)
+  provinsi      String   @db.VarChar(100)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
-  userRoles      UserRole[]
+  userRoles UserRole[]
   rt        Rt[]
 
   @@map("rw")
 }
 
 model Rt {
-  id        String     @id @default(uuid(7)) @db.Uuid
-  rwId      String     @map("rw_id") @db.Uuid
-  nomor     Int        @db.SmallInt
-  nama      String?    @db.VarChar(100)
-  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz
+  id        String   @id @default(uuid(7)) @db.Uuid
+  rwId      String   @map("rw_id") @db.Uuid
+  nomor     Int      @db.SmallInt
+  nama      String?  @db.VarChar(100)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
-  rw        Rw         @relation(fields: [rwId], references: [id], onDelete: Restrict)
-  userRoles UserRole[]
-  settings  RtSetting[]
+  rw            Rw              @relation(fields: [rwId], references: [id], onDelete: Restrict)
+  userRoles     UserRole[]
+  settings      RtSetting[]
+  kartuKeluarga KartuKeluarga[]
 
   @@unique([rwId, nomor])
   @@map("rt")
@@ -165,6 +241,9 @@ model Berkas {
   checksumSha256 String   @map("checksum_sha256") @db.Char(64)
   diunggahOleh   String   @map("diunggah_oleh") @db.Uuid
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+  
+  riwayatStatusWarga WargaStatusHistory[]
+  penerimaBansos PenerimaBansos[]
 
   uploader User @relation(fields: [diunggahOleh], references: [id], onDelete: Restrict)
 
@@ -172,26 +251,141 @@ model Berkas {
 }
 
 model RefAgama {
-  id   Int    @id @default(autoincrement()) @db.SmallInt
-  kode String @unique @db.VarChar(10)
-  nama String @db.VarChar(50)
+  id    Int     @id @default(autoincrement()) @db.SmallInt
+  kode  String  @unique @db.VarChar(10)
+  nama  String  @db.VarChar(50)
+  warga Warga[]
 
   @@map("ref_agama")
 }
 
 model RefPendidikan {
-  id     Int    @id @default(autoincrement()) @db.SmallInt
-  kode   String @unique @db.VarChar(10)
-  nama   String @db.VarChar(60)
-  urutan Int    @db.SmallInt
+  id     Int     @id @default(autoincrement()) @db.SmallInt
+  kode   String  @unique @db.VarChar(10)
+  nama   String  @db.VarChar(60)
+  urutan Int     @db.SmallInt
+  warga  Warga[]
 
   @@map("ref_pendidikan")
 }
 
 model RefPekerjaan {
-  id   Int    @id @default(autoincrement()) @db.SmallInt
-  kode String @unique @db.VarChar(10)
-  nama String @db.VarChar(100)
+  id    Int     @id @default(autoincrement()) @db.SmallInt
+  kode  String  @unique @db.VarChar(10)
+  nama  String  @db.VarChar(100)
+  warga Warga[]
 
   @@map("ref_pekerjaan")
+}
+
+
+model KartuKeluarga {
+  id                 String    @id @default(uuid(7)) @db.Uuid
+  rtId               String    @map("rt_id") @db.Uuid
+  noKk               String    @unique @map("no_kk") @db.VarChar(16)
+  alamatJalan        String    @map("alamat_jalan") @db.VarChar(150)
+  blok               String?   @db.VarChar(20)
+  nomorRumah         String    @map("nomor_rumah") @db.VarChar(20)
+  kodePos            String?   @map("kode_pos") @db.VarChar(10)
+  tanggalDikeluarkan DateTime? @map("tanggal_dikeluarkan") @db.Date
+  status             StatusKk  @default(AKTIF)
+  tanggalTerdaftar   DateTime  @map("tanggal_terdaftar") @db.Date
+  dinonaktifkanPada  DateTime? @map("dinonaktifkan_pada") @db.Date
+  alasanNonaktif     String?   @map("alasan_nonaktif") @db.Text
+
+  rt    Rt      @relation(fields: [rtId], references: [id], onDelete: Restrict)
+  warga Warga[]
+  penerimaBansos PenerimaBansos[]
+
+  @@index([rtId, status])
+  @@map("kartu_keluarga")
+}
+
+model Warga {
+  id               String           @id @default(uuid(7)) @db.Uuid
+  kkId             String           @map("kk_id") @db.Uuid
+  nikEnc           Bytes            @map("nik_enc") @db.ByteA
+  nikHash          String           @unique @map("nik_hash") @db.Char(64)
+  namaLengkap      String           @map("nama_lengkap") @db.VarChar(150)
+  jenisKelamin     JenisKelamin     @map("jenis_kelamin")
+  tempatLahir      String           @map("tempat_lahir") @db.VarChar(100)
+  tanggalLahir     DateTime         @map("tanggal_lahir") @db.Date
+  agamaId          Int              @map("agama_id") @db.SmallInt
+  pendidikanId     Int?             @map("pendidikan_id") @db.SmallInt
+  pekerjaanId      Int?             @map("pekerjaan_id") @db.SmallInt
+  golonganDarah    GolonganDarah?   @map("golongan_darah")
+  statusPerkawinan StatusPerkawinan @map("status_perkawinan")
+  tanggalPerkawinan DateTime?       @map("tanggal_perkawinan") @db.Date
+  hubunganKeluarga HubunganKeluarga @map("hubungan_keluarga")
+  kewarganegaraan  Kewarganegaraan  @default(WNI)
+  noPaspor         String?          @map("no_paspor") @db.VarChar(30)
+  noKitap          String?          @map("no_kitap") @db.VarChar(30)
+  namaAyah         String?          @map("nama_ayah") @db.VarChar(150)
+  namaIbu          String?          @map("nama_ibu") @db.VarChar(150)
+  noHp             String?          @map("no_hp") @db.VarChar(20)
+  status           StatusWarga
+  statusSejak      DateTime         @map("status_sejak") @db.Date
+
+  riwayatStatus WargaStatusHistory[]
+
+  user          User?
+  kartuKeluarga KartuKeluarga  @relation(fields: [kkId], references: [id], onDelete: Restrict)
+  agama         RefAgama       @relation(fields: [agamaId], references: [id], onDelete: Restrict)
+  pendidikan    RefPendidikan? @relation(fields: [pendidikanId], references: [id], onDelete: SetNull)
+  pekerjaan     RefPekerjaan?  @relation(fields: [pekerjaanId], references: [id], onDelete: SetNull)
+
+  @@index([kkId])
+  @@index([status])
+  @@map("warga")
+}
+
+model WargaStatusHistory {
+  id               String       @id @default(uuid(7)) @db.Uuid
+  wargaId          String       @map("warga_id") @db.Uuid
+  statusLama       StatusWarga? @map("status_lama")
+  statusBaru       StatusWarga  @map("status_baru")
+  tanggalEfektif   DateTime     @map("tanggal_efektif") @db.Date
+  keterangan       String?      @db.Text
+  alamatTujuan     String?      @map("alamat_tujuan") @db.Text
+  berkasId         String?      @map("berkas_id") @db.Uuid
+  dicatatOleh      String       @map("dicatat_oleh") @db.Uuid
+
+  warga            Warga        @relation(fields: [wargaId], references: [id], onDelete: Cascade)
+  berkas           Berkas?      @relation(fields: [berkasId], references: [id], onDelete: SetNull)
+  pencatat         User         @relation(fields: [dicatatOleh], references: [id], onDelete: Restrict)
+
+  @@index([wargaId, tanggalEfektif(sort: Desc)])
+  @@map("warga_status_history")
+}
+
+model ProgramBansos {
+  id               String       @id @default(uuid(7)) @db.Uuid
+  nama             String?      @unique @db.VarChar(100)
+  penyelenggara    String?      @db.VarChar(100)
+  deskripsi        String?      @db.Text
+  isAktif          Boolean      @default(true) @map("is_aktif")
+
+  penerima         PenerimaBansos[]
+
+  @@map("program_bansos")
+}
+
+model PenerimaBansos {
+  id              String       @id @default(uuid(7)) @db.Uuid
+  programBansosId String       @map("program_bansos_id") @db.Uuid
+  kkId            String       @map("kk_id") @db.Uuid
+  periodeMulai    DateTime     @map("periode_mulai") @db.Date
+  periodeSelesai  DateTime?    @map("periode_selesai") @db.Date
+  status          StatusBansos
+  noReferensi     String?      @map("no_referensi") @db.VarChar(60)
+  berkasId        String?      @map("berkas_id") @db.Uuid
+  catatan         String?      @db.Text
+
+  programBansos   ProgramBansos @relation(fields: [programBansosId], references: [id], onDelete: Restrict)
+  kartuKeluarga   KartuKeluarga @relation(fields: [kkId], references: [id], onDelete: Restrict)
+  berkas          Berkas?       @relation(fields: [berkasId], references: [id], onDelete: SetNull)
+
+  @@unique([programBansosId, kkId, periodeMulai])
+  @@index([kkId])
+  @@map("penerima_bansos")
 }
