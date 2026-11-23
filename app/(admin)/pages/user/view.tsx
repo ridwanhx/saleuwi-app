@@ -15,6 +15,7 @@ import { UserPagination } from "./_components/user-pagination";
 import { UserStatsGrid } from "./_components/user-stats-grid";
 import { UserTable } from "./_components/user-table";
 import { DeleteUserModal } from "./_components/delete-user-modal";
+import { EditUserModal } from "./_components/edit-user-modal";
 
 const PAGE_SIZE = 5;
 
@@ -22,8 +23,11 @@ export default function UserListPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
+
   const [deleteTargets, setDeleteTargets] = useState<User[]>([]);
   const isDeleteModalOpen = deleteTargets.length > 0;
+
+  const [editingUser, setEditingUser] = useState<User | null>(null);
 
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilterId>("ALL");
@@ -139,6 +143,23 @@ export default function UserListPage() {
     setBanner({ type: "success", text: message });
   }
 
+  const onEditOne = (id: string) => {
+  const target = users.find((u) => u.id === id);
+      if (target) {
+        setEditingUser(target);
+      }
+    };
+
+    const handleEditSuccess = (updatedUser: User) => {
+      setUsers((prev) =>
+        prev.map((u) => (u.id === updatedUser.id ? { ...u, ...updatedUser } : u))
+      );
+      setBanner({
+        type: "success",
+        text: "Data user berhasil diperbarui.",
+      });
+    };
+
   const hasActiveFilter = Boolean(query.trim()) || statusFilter !== "ALL";
 
   return (
@@ -193,6 +214,7 @@ export default function UserListPage() {
             selectedIds={selected}
             onSelectAll={onSelectAll}
             onToggleOne={onToggleOne}
+            onEditOne={onEditOne}
             onDeleteOne={onDeleteOne}
             onResetFilters={clearFilters}
           />
@@ -213,6 +235,13 @@ export default function UserListPage() {
         open={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onSuccess={() => fetchUsers(true)}
+      />
+
+      <EditUserModal
+        open={Boolean(editingUser)}
+        user={editingUser}
+        onClose={() => setEditingUser(null)}
+        onSuccess={handleEditSuccess}
       />
 
       <DeleteUserModal

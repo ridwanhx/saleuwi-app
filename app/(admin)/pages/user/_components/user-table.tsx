@@ -15,6 +15,7 @@ type UserTableProps = {
   selectedIds: Set<string>;
   onSelectAll: (checked: boolean) => void;
   onToggleOne: (id: string) => void;
+  onEditOne: (id: string) => void;
   onDeleteOne: (id: string) => void;
   onResetFilters: () => void;
 };
@@ -26,6 +27,7 @@ export function UserTable({
   selectedIds,
   onSelectAll,
   onToggleOne,
+  onEditOne,
   onDeleteOne,
   onResetFilters,
 }: UserTableProps) {
@@ -147,18 +149,19 @@ export function UserTable({
                     >
                       <Eye className="h-4 w-4" />
                     </Link>
-                    <Link
-                      href={`/users/${user.id}/edit`}
+                    <button
+                      type="button"
+                      onClick={() => onEditOne(user.id)}
                       aria-label="Edit"
-                      className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                      className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground cursor-pointer"
                     >
                       <Pencil className="h-4 w-4" />
-                    </Link>
+                    </button>
                     <button
                       type="button"
                       onClick={() => onDeleteOne(user.id)}
                       aria-label="Delete"
-                      className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                      className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive cursor-pointer"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
