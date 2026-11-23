@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import UserListPage from "./view";
 
 export const metadata: Metadata = {
-  title: "User List",
+  title: "Users",
 };
 
 export default UserListPage;

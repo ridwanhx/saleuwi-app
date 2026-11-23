@@ -6,14 +6,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { Plus, RefreshCcw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CreateUserModal } from "../_components/create-user-modal";
-import type { FeedbackBanner, StatusFilterId, User } from "../_types/user";
-import { normalizeUserStatus } from "../_utils/user-formatters";
-import { UserBatchBar } from "../_components/user-batch-bar";
-import { UserFiltersBar } from "../_components/user-filters-bar";
-import { UserPagination } from "../_components/user-pagination";
-import { UserStatsGrid } from "../_components/user-stats-grid";
-import { UserTable } from "../_components/user-table";
+import { CreateUserModal } from "./_components/create-user-modal";
+import type { FeedbackBanner, StatusFilterId, User } from "./_types/user";
+import { normalizeUserStatus } from "./_utils/user-formatters";
+import { UserBatchBar } from "./_components/user-batch-bar";
+import { UserFiltersBar } from "./_components/user-filters-bar";
+import { UserPagination } from "./_components/user-pagination";
+import { UserStatsGrid } from "./_components/user-stats-grid";
+import { UserTable } from "./_components/user-table";
 
 const PAGE_SIZE = 5;
 

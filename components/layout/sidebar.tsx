@@ -9,7 +9,7 @@ import { LogoMark } from "@/components/ui/logo";
 import { ChevronDown, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 
 function isRouteActive(pathname: string, href: string): boolean {
   if (href === "/dashboard") return pathname === "/dashboard";
@@ -179,12 +179,13 @@ export function Sidebar() {
                 )}
                 <div className="space-y-0.5">
                   {group.items.map((item) => (
-                    <NavLink
-                      key={item.href}
-                      item={item}
-                      collapsed={isCollapsed}
-                      onNavigate={closeMobile}
-                    />
+                    <Suspense key={item.href} fallback={null}>
+                      <NavLink
+                        item={item}
+                        collapsed={isCollapsed}
+                        onNavigate={closeMobile}
+                      />
+                    </Suspense>
                   ))}
                 </div>
               </div>

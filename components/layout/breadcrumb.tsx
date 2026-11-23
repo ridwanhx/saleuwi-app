@@ -5,6 +5,7 @@ import type { NavItem } from "@/types";
 import { ChevronRight, Home } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Suspense } from "react";
 
 // Grouping segments like /app or /modules have no page, so only real routes become links
 function collectHrefs(items: NavItem[]): string[] {
@@ -12,9 +13,18 @@ function collectHrefs(items: NavItem[]): string[] {
 }
 const routeHrefs = new Set(navigation.flatMap((group) => collectHrefs(group.items)));
 
-export function Breadcrumb() {
+const UUID_REGEX =
+  /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i;
+
+function isDynamicIdSegment(segment: string): boolean {
+  return UUID_REGEX.test(segment.replace(/\s+/g, "-"));
+}
+
+function BreadcrumbContent() {
   const pathname = usePathname();
-  const segments = pathname.split("/").filter(Boolean);
+  const rawSegments = pathname.split("/").filter(Boolean);
+  const filteredSegments = rawSegments.filter((segment) => !isDynamicIdSegment(segment));
+  const segments = filteredSegments.length > 0 ? filteredSegments : rawSegments;
 
   if (segments.length === 0) return null;
 
@@ -52,5 +62,13 @@ export function Breadcrumb() {
         </span>
       ))}
     </nav>
+  );
+}
+
+export function Breadcrumb() {
+  return (
+    <Suspense fallback={null}>
+      <BreadcrumbContent />
+    </Suspense>
   );
 }

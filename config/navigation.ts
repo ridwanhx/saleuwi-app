@@ -15,7 +15,7 @@ import {
   Share2,
   ShoppingCart,
   Table,
-  User,
+  // User,
   Users,
   FolderOpen,
 } from "lucide-react";
@@ -35,7 +35,7 @@ export const navigation: NavGroup[] = [
         href: "/pages/user",
         icon: Users,
         children: [
-          { title: "User List", href: "/pages/user/list" },
+          { title: "User List", href: "/pages/user" },
         ],
       },
     ],
@@ -113,15 +113,15 @@ export const navigation: NavGroup[] = [
           { title: "Lock Screen", href: "/auth/lock-screen" },
         ],
       },
-      {
-        title: "User",
-        href: "/pages/user",
-        icon: User,
-        children: [
-          { title: "Profile", href: "/pages/user/profile" },
-          { title: "Settings", href: "/pages/user/settings" },
-        ],
-      },
+      // {
+      //   title: "User",
+      //   href: "/pages/user",
+      //   icon: User,
+      //   children: [
+      //     { title: "Profile", href: "/pages/user/profile" },
+      //     { title: "Settings", href: "/pages/user/settings" },
+      //   ],
+      // },
       {
         title: "FAQ",
         href: "/pages/faq",

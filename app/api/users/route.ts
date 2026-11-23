@@ -115,6 +115,38 @@ export async function POST(req: Request) {
             { status: false, message: "Data warga ini sudah terhubung dengan akun lain" },
             { status: 409 }
           );
+        case "INVALID_NIK_FORMAT":
+          return NextResponse.json(
+            {
+              status: false,
+              message: "Format NIK tidak valid (NIK harus terdiri dari 16 digit angka)",
+            },
+            { status: 400 }
+          );
+        case "INVALID_EMAIL_FORMAT":
+          return NextResponse.json(
+            {
+              status: false,
+              message: "Format Email tidak valid",
+            },
+            { status: 400 }
+          );
+        case "INVALID_WARGA_ID":
+          return NextResponse.json(
+            {
+              status: false,
+              message: "Format ID warga tidak valid",
+            },
+            { status: 400 }
+          );
+        case "WARGA_NOT_FOUND":
+          return NextResponse.json(
+            {
+              status: false,
+              message: "Data warga tidak ditemukan",
+            },
+            { status: 404 }
+          );
       }
     }
 

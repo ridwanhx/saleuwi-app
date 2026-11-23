@@ -70,13 +70,13 @@ export function UserTable({
             </th>
             <th className="px-4 py-3 text-left font-medium text-muted-foreground">NIK</th>
             <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-              Kontak (Email / No. HP)
+              Kontak
             </th>
             <th className="px-4 py-3 text-left font-medium text-muted-foreground">
               Login Terakhir
             </th>
             <th className="px-4 py-3 text-left font-medium text-muted-foreground">Status</th>
-            <th className="py-3 pr-4 text-right font-medium text-muted-foreground">Aksi</th>
+            <th className="py-3 pr-4 text-center font-medium text-muted-foreground">Aksi</th>
           </tr>
         </thead>
         <tbody>
@@ -108,14 +108,11 @@ export function UserTable({
                       <UserIcon className="h-5 w-5" />
                     </div>
                     <div className="min-w-0">
-                      <Link
-                        href={`/users/${user.id}`}
-                        className="block truncate font-medium transition-colors hover:text-primary"
-                      >
-                        {title}
-                      </Link>
+                      <Link href={`/pages/user/detail/${user.id}`} className="block truncate text-left font-medium transition-colors hover:text-primary">{title}</Link>
                       <p className="text-xs text-muted-foreground">
-                        {user.wargaId ? `Warga ID: ${user.wargaId}` : `ID: ${user.id}`}
+                        {user.wargaId
+                          ? `Warga ID: ${user.wargaId}`
+                          : `ID: ${user.id}`}
                       </p>
                     </div>
                   </div>
@@ -144,9 +141,9 @@ export function UserTable({
                 <td className="px-4 py-3">
                   <div className="flex items-center justify-end gap-1">
                     <Link
-                      href={`/users/${user.id}`}
+                      href={`/pages/user/detail/${user.id}`}
                       aria-label="View"
-                      className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                      className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground cursor-pointer"
                     >
                       <Eye className="h-4 w-4" />
                     </Link>
