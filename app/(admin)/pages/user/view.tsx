@@ -14,6 +14,7 @@ import { UserFiltersBar } from "./_components/user-filters-bar";
 import { UserPagination } from "./_components/user-pagination";
 import { UserStatsGrid } from "./_components/user-stats-grid";
 import { UserTable } from "./_components/user-table";
+import { DeleteUserModal } from "./_components/delete-user-modal";
 
 const PAGE_SIZE = 5;
 
@@ -21,6 +22,8 @@ export default function UserListPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [deleteTargets, setDeleteTargets] = useState<User[]>([]);
+  const isDeleteModalOpen = deleteTargets.length > 0;
 
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilterId>("ALL");
@@ -112,18 +115,29 @@ export default function UserListPage() {
   };
 
   const onBatchDelete = () => {
-    setBanner({
-      type: "error",
-      text: `${selected.size} user dipilih — endpoint DELETE belum tersedia di API.`,
-    });
+    const targets = users.filter((u) => selected.has(u.id));
+    if (targets.length > 0) {
+      setDeleteTargets(targets);
+    }
   };
 
   const onDeleteOne = (id: string) => {
-    setBanner({
-      type: "error",
-      text: `Hapus user ID ${id} belum tersedia di API.`,
-    });
+    const target = users.find((u) => u.id === id);
+    if (target) {
+      setDeleteTargets([target]);
+    }
   };
+
+  const handleDeleteSuccess = (deletedIds: string[], message: string) => {
+    const deletedSet = new Set(deletedIds);
+    setUsers((prev) => prev.filter((u) => !deletedSet.has(u.id)));
+    setSelected((prev) => {
+      const next = new Set(prev);
+      deletedIds.forEach((id) => next.delete(id));
+      return next;
+    });
+    setBanner({ type: "success", text: message });
+  }
 
   const hasActiveFilter = Boolean(query.trim()) || statusFilter !== "ALL";
 
@@ -199,6 +213,13 @@ export default function UserListPage() {
         open={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onSuccess={() => fetchUsers(true)}
+      />
+
+      <DeleteUserModal
+        open={isDeleteModalOpen}
+        targets={deleteTargets}
+        onClose={() => setDeleteTargets([])}
+        onSuccess={handleDeleteSuccess}
       />
     </div>
   );
