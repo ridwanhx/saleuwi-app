@@ -47,8 +47,11 @@ function normalizeEmail(rawEmail: string): string {
   return cleaned;
 }
 
-export async function retrieveUsers() {
+export async function retrieveUsers(options?: { includeDeleted?: boolean }) {
+  const includeDeleted = options?.includeDeleted ?? false;
+
   const users = await prisma.user.findMany({
+    where: includeDeleted ? undefined : { deletedAt: null },
     select: {
       id: true,
       nik: true,
@@ -58,6 +61,7 @@ export async function retrieveUsers() {
       status: true,
       lastLoginAt: true,
       createdAt: true,
+      deletedAt: true,
     },
     orderBy: {
       createdAt: "desc",
@@ -67,14 +71,22 @@ export async function retrieveUsers() {
   return users;
 }
 
-export async function retrieveUserById(id: string) {
+export async function retrieveUserById(
+  id: string,
+  options?: { includeDeleted?: boolean }
+) {
   const userId = id.trim();
   if (!userId) {
     throw new Error("USER_ID_REQUIRED");
   }
 
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
+  const includeDeleted = options?.includeDeleted ?? false;
+
+  const user = await prisma.user.findFirst({
+    where: {
+      id: userId,
+      ...(includeDeleted ? {} : { deletedAt: null }),
+    },
     select: {
       id: true,
       nik: true,
@@ -86,6 +98,7 @@ export async function retrieveUserById(id: string) {
       lastLoginAt: true,
       createdAt: true,
       updatedAt: true,
+      deletedAt: true,
       warga: {
         select: {
           id: true,
@@ -214,6 +227,98 @@ export async function createUser(payload: {
       wargaId: true,
       status: true,
       createdAt: true,
+    },
+  });
+}
+
+export async function softDeleteUser(id: string) {
+  const userId = id.trim();
+  if (!userId) {
+    throw new Error("USER_ID_REQUIRED");
+  }
+
+  const existingUser = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      deletedAt: true,
+    },
+  });
+
+  if (!existingUser) {
+    throw new Error("USER_NOT_FOUND");
+  }
+
+  if (existingUser.deletedAt) {
+    throw new Error("USER_ALREADY_DELETED");
+  }
+
+  const now = new Date();
+
+  return await prisma.$transaction(async (tx) => {
+    await tx.userRole.updateMany({
+      where: {
+        userId,
+        isAktif: true,
+      },
+      data: {
+        isAktif: false,
+      },
+    });
+
+    return await tx.user.update({
+      where: { id: userId },
+      data: {
+        status: StatusUser.NONAKTIF,
+        deletedAt: now,
+      },
+      select: {
+        id: true,
+        status: true,
+        deletedAt: true,
+        updatedAt: true,
+      },
+    });
+  });
+}
+
+export async function restoreUser(id: string) {
+  const userId = id.trim();
+  if (!userId) {
+    throw new Error("USER_ID_REQUIRED");
+  }
+
+  const existingUser = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      deletedAt: true,
+    },
+  });
+
+  if (!existingUser) {
+    throw new Error("USER_NOT_FOUND");
+  }
+
+  if (!existingUser.deletedAt) {
+    throw new Error("USER_NOT_DELETED");
+  }
+
+  return await prisma.user.update({
+    where: { id: userId },
+    data: {
+      deletedAt: null,
+      status: StatusUser.AKTIF,
+    },
+    select: {
+      id: true,
+      nik: true,
+      email: true,
+      noHp: true,
+      wargaId: true,
+      status: true,
+      deletedAt: true,
+      updatedAt: true,
     },
   });
 }

@@ -2,9 +2,12 @@ import { NextResponse } from "next/server";
 import { createUser, retrieveUsers } from "@/services/user.service";
 import { StatusUser } from "@/app/generated/prisma/client";
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
-    const users = await retrieveUsers();
+    const { searchParams } = new URL(req.url);
+    const includeDeleted = searchParams.get("includeDeleted") === "true";
+    
+    const users = await retrieveUsers({ includeDeleted });
 
     return NextResponse.json(
       {
