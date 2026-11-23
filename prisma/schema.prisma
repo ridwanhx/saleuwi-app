@@ -121,6 +121,7 @@ model User {
   lastLoginAt     DateTime?  @map("last_login_at") @db.Timestamptz
   createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz
   updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt       DateTime?  @map("deleted_at") @db.Timestamptz
 
   userRoles      UserRole[]
   berkasDiunggah Berkas[]
@@ -128,6 +129,7 @@ model User {
 
   warga Warga? @relation(fields: [wargaId], references: [id], onDelete: SetNull)
 
+  @@index([deletedAt])
   @@map("users")
 }
 
