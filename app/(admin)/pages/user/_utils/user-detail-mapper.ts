@@ -47,11 +47,18 @@ export function mapUserDetail(user: UserDetail) {
     noKk: kk?.noKk ?? PLACEHOLDER.noKk,
     wilayah: formatWilayah(kk?.rt, PLACEHOLDER.wilayah),
     accountStatus: user.status,
-    memberSince: formatDate(user.createdAt, "monthYear", PLACEHOLDER.memberSince),
+    memberSince: formatDate(
+      user.createdAt,
+      "monthYear",
+      PLACEHOLDER.memberSince,
+    ),
     lastLogin: user.lastLoginAt
       ? formatDate(user.lastLoginAt, "dateTime", PLACEHOLDER.lastLogin)
       : "Belum pernah login",
-    roleRows: user.userRoles.length > 0 ? user.userRoles.map(toRoleRow) : PLACEHOLDER.roleAssignments,
+    roleRows:
+      user.userRoles.length > 0
+        ? user.userRoles.map(toRoleRow)
+        : PLACEHOLDER.roleAssignments,
   };
 }
 

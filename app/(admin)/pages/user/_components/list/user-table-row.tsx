@@ -1,5 +1,12 @@
 import { cn } from "@/lib/utils";
-import { Eye, Mail, Pencil, Phone, Trash2, User as UserIcon } from "lucide-react";
+import {
+  Eye,
+  Mail,
+  Pencil,
+  Phone,
+  Trash2,
+  User as UserIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { USER_ROUTES } from "../../_constants/user";
 import type { User, UserStatus } from "../../_types/user";
@@ -9,7 +16,10 @@ import { UserStatusSelect } from "./user-status-select";
 const ACTION_BASE =
   "flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors";
 const ACTION_DEFAULT = cn(ACTION_BASE, "hover:bg-muted hover:text-foreground");
-const ACTION_DANGER = cn(ACTION_BASE, "hover:bg-destructive/10 hover:text-destructive");
+const ACTION_DANGER = cn(
+  ACTION_BASE,
+  "hover:bg-destructive/10 hover:text-destructive",
+);
 
 const empty = <span className="text-muted-foreground">-</span>;
 
@@ -86,7 +96,9 @@ export function UserTableRow({
         </div>
       </td>
 
-      <td className="px-4 py-3 text-xs text-muted-foreground">{formatDate(user.lastLoginAt)}</td>
+      <td className="px-4 py-3 text-xs text-muted-foreground">
+        {formatDate(user.lastLoginAt)}
+      </td>
 
       <td className="px-4 py-3">
         <UserStatusSelect
@@ -102,10 +114,20 @@ export function UserTableRow({
           <Link href={detailHref} aria-label="View" className={ACTION_DEFAULT}>
             <Eye className="h-4 w-4" />
           </Link>
-          <button type="button" onClick={() => onEdit(user)} aria-label="Edit" className={ACTION_DEFAULT}>
+          <button
+            type="button"
+            onClick={() => onEdit(user)}
+            aria-label="Edit"
+            className={ACTION_DEFAULT}
+          >
             <Pencil className="h-4 w-4" />
           </button>
-          <button type="button" onClick={() => onDelete(user)} aria-label="Delete" className={ACTION_DANGER}>
+          <button
+            type="button"
+            onClick={() => onDelete(user)}
+            aria-label="Delete"
+            className={ACTION_DANGER}
+          >
             <Trash2 className="h-4 w-4" />
           </button>
         </div>

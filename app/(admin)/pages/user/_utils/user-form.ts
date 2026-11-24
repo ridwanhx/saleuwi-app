@@ -1,7 +1,12 @@
 import type { User, UserFormValues, UserPayload } from "../_types/user";
 import { toUserStatus } from "./user-formatters";
 
-export const EMPTY_USER_FORM: UserFormValues = { nik: "", email: "", noHp: "", status: "AKTIF" };
+export const EMPTY_USER_FORM: UserFormValues = {
+  nik: "",
+  email: "",
+  noHp: "",
+  status: "AKTIF",
+};
 
 export const IDENTITY_REQUIRED_MESSAGE =
   "Minimal salah satu dari NIK, Email, atau No. HP wajib diisi.";

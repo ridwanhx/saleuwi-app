@@ -34,10 +34,11 @@ export const navigation: NavGroup[] = [
         title: "User Management",
         href: "/pages/user",
         icon: Users,
-        children: [
-          { title: "User List", href: "/pages/user" },
-          { title: "Role Assignment List", href: "/pages/user-role" },
-        ],
+      },
+      {
+        title: "Role Assignment",
+        href: "/pages/user-role",
+        icon: Users,
       },
     ],
   },

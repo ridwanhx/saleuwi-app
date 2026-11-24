@@ -8,10 +8,30 @@ export function UserStatsGrid({ users }: { users: User[] }) {
     users.filter((u) => normalizeUserStatus(u.status) === status).length;
 
   const stats = [
-    { title: "Total User", value: users.length, icon: <Users className="h-4 w-4" />, variant: "primary" as const },
-    { title: "Aktif", value: count("AKTIF"), icon: <CheckCircle2 className="h-4 w-4" />, variant: "success" as const },
-    { title: "Nonaktif", value: count("NONAKTIF"), icon: <XCircle className="h-4 w-4" />, variant: "info" as const },
-    { title: "Terkunci", value: count("TERKUNCI"), icon: <Lock className="h-4 w-4" />, variant: "warning" as const },
+    {
+      title: "Total User",
+      value: users.length,
+      icon: <Users className="h-4 w-4" />,
+      variant: "primary" as const,
+    },
+    {
+      title: "Aktif",
+      value: count("AKTIF"),
+      icon: <CheckCircle2 className="h-4 w-4" />,
+      variant: "success" as const,
+    },
+    {
+      title: "Nonaktif",
+      value: count("NONAKTIF"),
+      icon: <XCircle className="h-4 w-4" />,
+      variant: "info" as const,
+    },
+    {
+      title: "Terkunci",
+      value: count("TERKUNCI"),
+      icon: <Lock className="h-4 w-4" />,
+      variant: "warning" as const,
+    },
   ];
 
   return (

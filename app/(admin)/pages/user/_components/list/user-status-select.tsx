@@ -11,7 +11,12 @@ type UserStatusSelectProps = {
   onChange: (next: UserStatus) => void;
 };
 
-export function UserStatusSelect({ status, label, disabled, onChange }: UserStatusSelectProps) {
+export function UserStatusSelect({
+  status,
+  label,
+  disabled,
+  onChange,
+}: UserStatusSelectProps) {
   const value = toUserStatus(status);
 
   return (
@@ -27,7 +32,11 @@ export function UserStatusSelect({ status, label, disabled, onChange }: UserStat
         )}
       >
         {USER_STATUSES.map((option) => (
-          <option key={option} value={option} className="bg-background text-foreground">
+          <option
+            key={option}
+            value={option}
+            className="bg-background text-foreground"
+          >
             {option}
           </option>
         ))}

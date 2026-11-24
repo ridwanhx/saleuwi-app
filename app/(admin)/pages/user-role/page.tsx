@@ -1,11 +1,19 @@
-import type { Metadata } from "next";
+import { Suspense } from "react";
+import { UserRoleListView } from "./components/list/user-role-list-view";
 
-export const metadata: Metadata = {
-  title: "Role & Assignment",
-};
+interface UserRolePageProps {
+  searchParams: Promise<{ userId?: string }>;
+}
 
-export default function UserListPage() {
+async function UserRolePageContent({ searchParams }: UserRolePageProps) {
+  const { userId } = await searchParams;
+  return <UserRoleListView userId={userId ?? ""} />;
+}
+
+export default function UserRolePage({ searchParams }: UserRolePageProps) {
   return (
-    <h1>Role & Assignment</h1>
+    <Suspense fallback={<div className="p-4 text-sm text-neutral-500">Memuat halaman...</div>}>
+      <UserRolePageContent searchParams={searchParams} />
+    </Suspense>
   );
 }

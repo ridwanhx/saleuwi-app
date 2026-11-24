@@ -15,7 +15,10 @@ export function useUserFilters(users: User[]) {
     const q = query.trim().toLowerCase();
 
     return users.filter((user) => {
-      if (statusFilter !== "ALL" && normalizeUserStatus(user.status) !== statusFilter) {
+      if (
+        statusFilter !== "ALL" &&
+        normalizeUserStatus(user.status) !== statusFilter
+      ) {
         return false;
       }
       if (!q) return true;
