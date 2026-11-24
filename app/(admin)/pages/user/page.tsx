@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
-import UserListPage from "./view";
+import { UserListView } from "./_components/list/user-list-view";
 
 export const metadata: Metadata = {
   title: "Users",
 };
 
-export default UserListPage;
+export default function UserListPage() {
+  return <UserListView />;
+}

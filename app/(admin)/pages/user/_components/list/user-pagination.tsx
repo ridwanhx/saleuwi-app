@@ -1,5 +1,3 @@
-"use client";
-
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -37,7 +35,7 @@ export function UserPagination({
           size="icon-sm"
           variant="outline"
           disabled={page <= 1}
-          onClick={() => onPageChange(Math.max(1, page - 1))}
+          onClick={() => onPageChange(page - 1)}
           aria-label="Previous page"
         >
           <ChevronLeft className="h-4 w-4" />
@@ -48,6 +46,7 @@ export function UserPagination({
             key={pageNumber}
             type="button"
             onClick={() => onPageChange(pageNumber)}
+            aria-current={pageNumber === page ? "page" : undefined}
             className={cn(
               "flex h-8 w-8 items-center justify-center rounded-md text-sm font-medium transition-colors",
               pageNumber === page
@@ -63,7 +62,7 @@ export function UserPagination({
           size="icon-sm"
           variant="outline"
           disabled={page >= totalPages}
-          onClick={() => onPageChange(Math.min(totalPages, page + 1))}
+          onClick={() => onPageChange(page + 1)}
           aria-label="Next page"
         >
           <ChevronRight className="h-4 w-4" />

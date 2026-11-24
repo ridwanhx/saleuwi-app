@@ -1,4 +1,7 @@
-export type UserStatus = "AKTIF" | "NONAKTIF" | "TERKUNCI";
+import type { STATUS_FILTER_OPTIONS, USER_STATUSES } from "../_constants/user";
+
+export type UserStatus = (typeof USER_STATUSES)[number];
+export type StatusFilterId = (typeof STATUS_FILTER_OPTIONS)[number]["id"];
 
 export type User = {
   id: string;
@@ -11,14 +14,21 @@ export type User = {
   createdAt?: string | Date | null;
 };
 
-export const STATUS_FILTER_OPTIONS = [
-  { id: "ALL", label: "Semua status" },
-  { id: "AKTIF", label: "Aktif" },
-  { id: "NONAKTIF", label: "Nonaktif" },
-  { id: "TERKUNCI", label: "Terkunci" },
-] as const;
+/** Body request create/update ke /api/users. */
+export type UserPayload = {
+  nik: string | null;
+  email: string | null;
+  noHp: string | null;
+  status: UserStatus;
+};
 
-export type StatusFilterId = (typeof STATUS_FILTER_OPTIONS)[number]["id"];
+/** Nilai mentah form (string, belum di-trim). */
+export type UserFormValues = {
+  nik: string;
+  email: string;
+  noHp: string;
+  status: UserStatus;
+};
 
 export type FeedbackBanner = {
   type: "success" | "error";

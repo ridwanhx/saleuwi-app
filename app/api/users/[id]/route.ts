@@ -1,6 +1,8 @@
-import { retrieveUserById, softDeleteUser, updateUser } from "@/services/user.service";
+import { updateUser } from "@/services/user/update-user";
 import { StatusUser } from "@/app/generated/prisma/client";
 import { NextResponse } from "next/server";
+import { retrieveUserById } from "@/services/user/retrieve-user-by-id";
+import { softDeleteUser } from "@/services/user/delete-user";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -11,7 +13,6 @@ export async function GET(req: Request, context: RouteContext) {
     const { id } = await context.params;
     const { searchParams } = new URL(req.url);
     const includeDeleted = searchParams.get("includeDeleted") === "true";
-
     const user = await retrieveUserById(id, { includeDeleted });
 
     return NextResponse.json(
