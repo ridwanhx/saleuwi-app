@@ -4,7 +4,6 @@ import { LevelScope, Prisma, StatusUser } from "@/app/generated/prisma/client";
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// ponytail: Serializable menutup race check-then-write; bentrok transaksi => P2034 (500).
 // Solusi permanen: exclusion constraint di DB.
 const SERIALIZABLE = {
   isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
@@ -328,4 +327,69 @@ export async function revokeUserRole(
     data: { isAktif: false, berlakuSampai },
     select: USER_ROLE_SELECT,
   });
+}
+
+export async function retrieveUserRoleDetail(userRoleId: string) {
+  const id = normalizeUuid(userRoleId, "INVALID_USER_ROLE_ID");
+
+  const record = await prisma.userRole.findUnique({
+    where: { id },
+    select: {
+      ...USER_ROLE_SELECT,
+      user: {
+        select: {
+          id: true,
+          nik: true,
+          email: true,
+          noHp: true,
+          warga: { select: { namaLengkap: true } },
+        },
+      },
+    },
+  });
+  if (!record) return null;
+
+  return { record, riwayat: await retrieveUserRoles(record.userId) };
+}
+
+/** Data dropdown untuk modal assign/edit. */
+export async function retrieveUserRoleOptions() {
+  const [users, roles, rws, rts] = await Promise.all([
+    // ponytail: 200 user terbaru, ganti dengan pencarian server-side bila user > 200.
+    prisma.user.findMany({
+      where: { deletedAt: null, status: StatusUser.AKTIF },
+      select: {
+        id: true,
+        email: true,
+        noHp: true,
+        warga: { select: { namaLengkap: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 200,
+    }),
+    prisma.role.findMany({
+      select: { id: true, kode: true, nama: true, levelScope: true },
+      orderBy: { id: "asc" },
+    }),
+    prisma.rw.findMany({
+      select: { id: true, kode: true, nama: true },
+      orderBy: { kode: "asc" },
+    }),
+    prisma.rt.findMany({
+      select: { id: true, nomor: true, nama: true, rwId: true },
+      orderBy: [{ rwId: "asc" }, { nomor: "asc" }],
+    }),
+  ]);
+
+  return {
+    // NIK sengaja tidak dikirim ke dropdown (masking data sensitif, PRD KP-11).
+    users: users.map(({ warga, ...u }) => ({
+      ...u,
+      nik: null,
+      namaLengkap: warga?.namaLengkap ?? null,
+    })),
+    roles,
+    rws,
+    rts,
+  };
 }

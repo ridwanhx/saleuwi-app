@@ -72,3 +72,10 @@ export interface UserRoleFormState {
   berlakuSampai: string;
   deactivatePreviousSameRole: boolean;
 }
+
+export interface UserRoleOptions {
+  users: UserOption[];
+  roles: RoleOption[];
+  rws: RwOption[];
+  rts: RtOption[];
+}

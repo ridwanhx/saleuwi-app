@@ -5,6 +5,7 @@ import { Breadcrumb } from "@/components/layout/breadcrumb";
 import { USER_ROLE_PAGE_SIZE } from "../../_constants/user-role";
 import { useSelection } from "../../_hooks/use-selection";
 import { useUserRoleFilters } from "../../_hooks/use-user-role-filters";
+import { useUserRoleOptions } from "../../_hooks/use-user-role-options";
 import { useUserRoles } from "../../_hooks/use-user-roles";
 import { UserRoleItem } from "../../_types/user-role";
 import { AssignUserRoleModal } from "../modals/assign-user-role-modal";
@@ -49,6 +50,7 @@ export function UserRoleListView({ userId }: UserRoleListViewProps) {
   } = useUserRoles(activeUserId);
   const filters = useUserRoleFilters(items);
   const selection = useSelection();
+  const options = useUserRoleOptions();
 
   const { filteredItems } = filters;
   const totalPages = Math.max(
@@ -142,6 +144,7 @@ export function UserRoleListView({ userId }: UserRoleListViewProps) {
         open={assignOpen}
         defaultUserId={activeUserId}
         submitting={submitting}
+        {...options}
         onSubmit={assignRole}
         onClose={() => setAssignOpen(false)}
       />
@@ -150,6 +153,7 @@ export function UserRoleListView({ userId }: UserRoleListViewProps) {
         open={editItem !== null}
         item={editItem}
         submitting={submitting}
+        {...options}
         onSubmit={editRole}
         onClose={() => setEditItem(null)}
       />

@@ -1,52 +1,115 @@
-import { PrismaClient, Prisma } from "../app/generated/prisma/client";
-import { PrismaPg } from "@prisma/adapter-pg";
 import "dotenv/config";
+import { LevelScope, PrismaClient } from "@/app/generated/prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
 
 const adapter = new PrismaPg({
-  connectionString: process.env.DATABASE_URL,
+  connectionString: process.env.DATABASE_URL!,
 });
 
-const prisma = new PrismaClient({
-  adapter,
-});
+const prisma = new PrismaClient({ adapter });
 
-const userData: Prisma.UserCreateInput[] = [
+const ROLES_SEED = [
   {
-    name: "Alice",
-    email: "alice@prisma.io",
-    posts: {
-      create: [
-        {
-          title: "Join the Prisma Discord",
-          content: "https://pris.ly/discord",
-          published: true,
-        },
-        {
-          title: "Prisma on YouTube",
-          content: "https://pris.ly/youtube",
-        },
-      ],
-    },
+    kode: "KETUA_RW",
+    nama: "Ketua RW",
+    levelScope: LevelScope.RW,
   },
   {
-    name: "Bob",
-    email: "bob@prisma.io",
-    posts: {
-      create: [
-        {
-          title: "Follow Prisma on Twitter",
-          content: "https://www.twitter.com/prisma",
-          published: true,
-        },
-      ],
-    },
+    kode: "KETUA_RT",
+    nama: "Ketua RT",
+    levelScope: LevelScope.RT,
   },
-];
+  {
+    kode: "BENDAHARA",
+    nama: "Bendahara",
+    levelScope: LevelScope.RT,
+  },
+  {
+    kode: "SEKRETARIS",
+    nama: "Sekretaris",
+    levelScope: LevelScope.RT,
+  },
+  {
+    kode: "WARGA",
+    nama: "Warga",
+    levelScope: LevelScope.SELF,
+  },
+] as const;
 
-export async function main() {
-  for (const u of userData) {
-    await prisma.user.create({ data: u });
+const RW_SEED = {
+  kode: "RW-05",
+  nama: "RW 05 Saleuwi",
+  kelurahan: "Baleendah",
+  kecamatan: "Baleendah",
+  kotaKabupaten: "Kabupaten Bandung",
+  provinsi: "Jawa Barat",
+};
+
+const RT_NUMBERS = [1, 2, 3];
+
+async function seedRoles() {
+  for (const role of ROLES_SEED) {
+    await prisma.role.upsert({
+      where: { kode: role.kode },
+      update: {
+        nama: role.nama,
+        levelScope: role.levelScope,
+      },
+      create: {
+        kode: role.kode,
+        nama: role.nama,
+        levelScope: role.levelScope,
+      },
+    });
   }
 }
 
-main();
+async function seedWilayah() {
+  const rw = await prisma.rw.upsert({
+    where: { kode: RW_SEED.kode },
+    update: {
+      nama: RW_SEED.nama,
+      kelurahan: RW_SEED.kelurahan,
+      kecamatan: RW_SEED.kecamatan,
+      kotaKabupaten: RW_SEED.kotaKabupaten,
+      provinsi: RW_SEED.provinsi,
+    },
+    create: RW_SEED,
+    select: { id: true, kode: true, nama: true },
+  });
+
+  for (const nomor of RT_NUMBERS) {
+    const nama = `RT ${String(nomor).padStart(2, "0")}`;
+    await prisma.rt.upsert({
+      where: {
+        rwId_nomor: {
+          rwId: rw.id,
+          nomor,
+        },
+      },
+      update: { nama },
+      create: {
+        rwId: rw.id,
+        nomor,
+        nama,
+      },
+    });
+  }
+
+  return rw;
+}
+
+async function main() {
+  await seedRoles();
+  const rw = await seedWilayah();
+  console.log(`Seed selesai: 5 role & wilayah ${rw.kode} (RT 01 - RT 03).`);
+}
+
+main()
+  .catch((error) => {
+    console.error("Gagal menjalankan seeder:", error);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });

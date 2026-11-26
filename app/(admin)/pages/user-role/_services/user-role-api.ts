@@ -2,6 +2,7 @@ import {
   AssignUserRolePayload,
   UpdateUserRolePayload,
   UserRoleItem,
+  UserRoleOptions,
 } from "../_types/user-role";
 
 interface ApiResponse<T> {
@@ -31,6 +32,11 @@ export async function fetchUserRolesApi(params: {
     cache: "no-store",
   });
   return parseResponse<UserRoleItem[]>(res);
+}
+
+export async function fetchUserRoleOptionsApi(): Promise<UserRoleOptions> {
+  const res = await fetch("/api/user-roles/options", { cache: "no-store" });
+  return parseResponse<UserRoleOptions>(res);
 }
 
 export async function assignUserRoleApi(
