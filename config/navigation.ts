@@ -44,7 +44,7 @@ export const navigation: NavGroup[] = [
       },
       {
         title: "Regional Management",
-        href: "/pages/regional",
+        href: "/pages/region",
         icon: MapPinned,
       },
     ],
