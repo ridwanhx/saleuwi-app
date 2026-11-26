@@ -1,32 +1,26 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useState } from "react";
 
-export function useSelection<T extends string = string>(initialIds: T[] = []) {
-  const [selectedIds, setSelectedIds] = useState<T[]>(initialIds);
-
-  const toggle = useCallback((id: T) => {
-    setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
-  }, []);
-
-  const toggleAll = useCallback((ids: T[]) => {
-    setSelectedIds((prev) => {
-      const allSelected = ids.length > 0 && ids.every((id) => prev.includes(id));
-      return allSelected ? [] : ids;
-    });
-  }, []);
-
-  const clear = useCallback(() => {
-    setSelectedIds([]);
-  }, []);
+export function useSelection() {
+  const [selected, setSelected] = useState<Set<string>>(new Set());
 
   return {
-    selectedIds,
-    isSelected: (id: T) => selectedIds.includes(id),
-    toggle,
-    toggleAll,
-    clear,
+    selected,
+    set: (ids: string[]) => setSelected(new Set(ids)),
+    clear: () => setSelected(new Set()),
+    toggle: (id: string) =>
+      setSelected((prev) => {
+        const next = new Set(prev);
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
+        return next;
+      }),
+    remove: (ids: string[]) =>
+      setSelected((prev) => {
+        const next = new Set(prev);
+        ids.forEach((id) => next.delete(id));
+        return next;
+      }),
   };
 }

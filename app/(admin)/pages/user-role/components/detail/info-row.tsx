@@ -1,17 +1,17 @@
-interface InfoRowProps {
-  label: string;
-  value: string | number | null | undefined;
-}
+import { cn } from "@/lib/utils";
+import type { ReactNode } from "react";
 
-export function InfoRow({ label, value }: InfoRowProps) {
+type InfoRowProps = {
+  label: string;
+  value: ReactNode;
+  valueClassName?: string;
+};
+
+export function InfoRow({ label, value, valueClassName }: InfoRowProps) {
   return (
-    <div className="flex items-start justify-between gap-4 border-b py-2.5 text-sm last:border-b-0">
-      <span className="text-neutral-500">{label}</span>
-      <span className="text-right font-medium text-neutral-900">
-        {value !== null && value !== undefined && String(value).trim() !== ""
-          ? value
-          : "-"}
-      </span>
+    <div className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+      <span className="shrink-0 text-muted-foreground">{label}</span>
+      <span className={cn("sm:text-right", valueClassName)}>{value}</span>
     </div>
   );
 }

@@ -1,25 +1,34 @@
 "use client";
 
-import type { FormEvent } from "react";
-import { LevelScope } from "@/app/generated/prisma/client";
-import {
+import type { LevelScope } from "@/app/generated/prisma/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Modal } from "@/components/ui/modal";
+import type { FormEvent, ReactNode } from "react";
+import { LEVEL_SCOPE_LABELS } from "../../_constants/user-role";
+import type {
   RoleOption,
   RtOption,
   RwOption,
   UserOption,
   UserRoleFormState,
 } from "../../_types/user-role";
-import { LEVEL_SCOPE_LABELS } from "../../_constants/user-role";
 import { FormError } from "../shared/form-error";
-import { Button } from "@/components/ui";
 
-interface UserRoleFormModalProps {
+const SELECT_CLASS =
+  "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60";
+
+type UserRoleFormModalProps = {
   open: boolean;
   title: string;
-  submitLabel: string;
+  description: string;
+  /** Prefix id form & input, mis. "assign-user-role" -> id="assign-user-role-form". */
+  idPrefix: string;
+  labels: { cancel: string; submit: string; submitting: string };
   mode: "assign" | "edit";
   values: UserRoleFormState;
   errors: Record<string, string>;
+  error?: string | null;
   submitting?: boolean;
   users?: UserOption[];
   roles?: RoleOption[];
@@ -31,15 +40,40 @@ interface UserRoleFormModalProps {
   ) => void;
   onSubmit: (e: FormEvent<HTMLFormElement>) => void;
   onClose: () => void;
+};
+
+function Field({
+  id,
+  label,
+  error,
+  children,
+}: {
+  id: string;
+  label: string;
+  error?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="text-sm font-medium">
+        {label}
+      </label>
+      {children}
+      {error && <p className="text-xs text-destructive">{error}</p>}
+    </div>
+  );
 }
 
 export function UserRoleFormModal({
   open,
   title,
-  submitLabel,
+  description,
+  idPrefix,
+  labels,
   mode,
   values,
   errors,
+  error = null,
   submitting = false,
   users = [],
   roles = [],
@@ -49,226 +83,199 @@ export function UserRoleFormModal({
   onSubmit,
   onClose,
 }: UserRoleFormModalProps) {
-  if (!open) return null;
+  const formId = `${idPrefix}-form`;
+  const lockedInEdit = mode === "edit" || submitting;
 
   const selectedRole = roles.find((r) => String(r.id) === values.roleId);
   const activeScope: LevelScope | undefined = selectedRole?.levelScope;
+  const showRegion = activeScope !== "SELF";
+  const filteredRts = values.rwId ? rts.filter((rt) => rt.rwId === values.rwId) : rts;
 
-  const filteredRts = values.rwId
-    ? rts.filter((rt) => rt.rwId === values.rwId)
-    : rts;
+  const handleClose = () => {
+    if (!submitting) onClose();
+  };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-lg rounded-lg border bg-white p-5 shadow-lg">
-        <div className="flex items-center justify-between border-b pb-3">
-          <h2 className="text-base font-semibold text-neutral-900">{title}</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-sm text-neutral-500 hover:text-neutral-800"
-          >
-            ✕
-          </button>
+    <Modal
+      open={open}
+      onClose={handleClose}
+      title={title}
+      description={description}
+      footer={
+        <>
+          <Button type="button" variant="outline" onClick={handleClose} disabled={submitting}>
+            {labels.cancel}
+          </Button>
+          <Button type="submit" form={formId} disabled={submitting}>
+            {submitting ? labels.submitting : labels.submit}
+          </Button>
+        </>
+      }
+    >
+      <form id={formId} className="space-y-4" onSubmit={onSubmit}>
+        <FormError message={error} />
+
+        <Field id={`${idPrefix}-user`} label="User" error={errors.userId}>
+          {users.length > 0 ? (
+            <select
+              id={`${idPrefix}-user`}
+              value={values.userId}
+              disabled={lockedInEdit}
+              onChange={(e) => onChangeField("userId", e.target.value)}
+              className={SELECT_CLASS}
+            >
+              <option value="">Pilih user</option>
+              {users.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.namaLengkap ?? u.email ?? u.nik ?? u.noHp ?? u.id}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <Input
+              id={`${idPrefix}-user`}
+              value={values.userId}
+              disabled={lockedInEdit}
+              onChange={(e) => onChangeField("userId", e.target.value)}
+              placeholder="Masukkan User ID (UUID)"
+            />
+          )}
+        </Field>
+
+        <Field id={`${idPrefix}-role`} label="Role" error={errors.roleId}>
+          {roles.length > 0 ? (
+            <select
+              id={`${idPrefix}-role`}
+              value={values.roleId}
+              disabled={lockedInEdit}
+              onChange={(e) => onChangeField("roleId", e.target.value)}
+              className={SELECT_CLASS}
+            >
+              <option value="">Pilih role</option>
+              {roles.map((role) => (
+                <option key={role.id} value={String(role.id)}>
+                  {role.nama ?? role.kode ?? `Role #${role.id}`} ({LEVEL_SCOPE_LABELS[role.levelScope]})
+                </option>
+              ))}
+            </select>
+          ) : (
+            <Input
+              id={`${idPrefix}-role`}
+              type="number"
+              min={1}
+              value={values.roleId}
+              disabled={lockedInEdit}
+              onChange={(e) => onChangeField("roleId", e.target.value)}
+              placeholder="Masukkan Role ID"
+            />
+          )}
+        </Field>
+
+        {showRegion && (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field
+              id={`${idPrefix}-rw`}
+              label={activeScope === "RW" ? "RW *" : "RW"}
+              error={errors.rwId}
+            >
+              {rws.length > 0 ? (
+                <select
+                  id={`${idPrefix}-rw`}
+                  value={values.rwId}
+                  disabled={submitting}
+                  onChange={(e) => {
+                    onChangeField("rwId", e.target.value);
+                    onChangeField("rtId", "");
+                  }}
+                  className={SELECT_CLASS}
+                >
+                  <option value="">Pilih RW</option>
+                  {rws.map((rw) => (
+                    <option key={rw.id} value={rw.id}>
+                      RW {rw.kode} - {rw.nama}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <Input
+                  id={`${idPrefix}-rw`}
+                  value={values.rwId}
+                  disabled={submitting}
+                  onChange={(e) => onChangeField("rwId", e.target.value)}
+                  placeholder="RW ID (UUID)"
+                />
+              )}
+            </Field>
+
+            <Field
+              id={`${idPrefix}-rt`}
+              label={activeScope === "RT" ? "RT *" : "RT"}
+              error={errors.rtId}
+            >
+              {rts.length > 0 ? (
+                <select
+                  id={`${idPrefix}-rt`}
+                  value={values.rtId}
+                  disabled={submitting}
+                  onChange={(e) => onChangeField("rtId", e.target.value)}
+                  className={SELECT_CLASS}
+                >
+                  <option value="">Pilih RT</option>
+                  {filteredRts.map((rt) => (
+                    <option key={rt.id} value={rt.id}>
+                      RT {String(rt.nomor).padStart(2, "0")}
+                      {rt.nama ? ` - ${rt.nama}` : ""}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <Input
+                  id={`${idPrefix}-rt`}
+                  value={values.rtId}
+                  disabled={submitting}
+                  onChange={(e) => onChangeField("rtId", e.target.value)}
+                  placeholder="RT ID (UUID)"
+                />
+              )}
+            </Field>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field id={`${idPrefix}-mulai`} label="Berlaku Mulai *" error={errors.berlakuMulai}>
+            <Input
+              id={`${idPrefix}-mulai`}
+              type="date"
+              value={values.berlakuMulai}
+              disabled={submitting}
+              onChange={(e) => onChangeField("berlakuMulai", e.target.value)}
+            />
+          </Field>
+
+          <Field id={`${idPrefix}-sampai`} label="Berlaku Sampai" error={errors.berlakuSampai}>
+            <Input
+              id={`${idPrefix}-sampai`}
+              type="date"
+              value={values.berlakuSampai}
+              disabled={submitting}
+              onChange={(e) => onChangeField("berlakuSampai", e.target.value)}
+            />
+          </Field>
         </div>
 
-        <form onSubmit={onSubmit} className="mt-4 space-y-3.5 text-sm">
-          <div>
-            <label className="mb-1 block font-medium text-neutral-700">
-              User
-            </label>
-            {users.length > 0 ? (
-              <select
-                value={values.userId}
-                disabled={mode === "edit" || submitting}
-                onChange={(e) => onChangeField("userId", e.target.value)}
-                className="w-full rounded-md border px-3 py-1.5 disabled:bg-neutral-100"
-              >
-                <option value="">Pilih User</option>
-                {users.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.namaLengkap ?? u.email ?? u.nik ?? u.noHp ?? u.id}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <input
-                type="text"
-                value={values.userId}
-                disabled={mode === "edit" || submitting}
-                onChange={(e) => onChangeField("userId", e.target.value)}
-                placeholder="Masukkan User ID (UUID)"
-                className="w-full rounded-md border px-3 py-1.5 disabled:bg-neutral-100"
-              />
-            )}
-            <FormError message={errors.userId} />
-          </div>
-
-          <div>
-            <label className="mb-1 block font-medium text-neutral-700">
-              Role
-            </label>
-            {roles.length > 0 ? (
-              <select
-                value={values.roleId}
-                disabled={mode === "edit" || submitting}
-                onChange={(e) => onChangeField("roleId", e.target.value)}
-                className="w-full rounded-md border px-3 py-1.5 disabled:bg-neutral-100"
-              >
-                <option value="">Pilih Role</option>
-                {roles.map((role) => (
-                  <option key={role.id} value={String(role.id)}>
-                    {role.nama ?? role.kode ?? `Role #${role.id}`} (
-                    {LEVEL_SCOPE_LABELS[role.levelScope]})
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <input
-                type="number"
-                min={1}
-                value={values.roleId}
-                disabled={mode === "edit" || submitting}
-                onChange={(e) => onChangeField("roleId", e.target.value)}
-                placeholder="Masukkan Role ID"
-                className="w-full rounded-md border px-3 py-1.5 disabled:bg-neutral-100"
-              />
-            )}
-            <FormError message={errors.roleId} />
-          </div>
-
-          {(activeScope === "RW" || activeScope === "RT" || !activeScope) && (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block font-medium text-neutral-700">
-                  RW {activeScope === "RW" ? "*" : ""}
-                </label>
-                {rws.length > 0 ? (
-                  <select
-                    value={values.rwId}
-                    disabled={submitting}
-                    onChange={(e) => {
-                      onChangeField("rwId", e.target.value);
-                      onChangeField("rtId", "");
-                    }}
-                    className="w-full rounded-md border px-3 py-1.5"
-                  >
-                    <option value="">Pilih RW</option>
-                    {rws.map((rw) => (
-                      <option key={rw.id} value={rw.id}>
-                        RW {rw.kode} - {rw.nama}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <input
-                    type="text"
-                    value={values.rwId}
-                    disabled={submitting}
-                    onChange={(e) => onChangeField("rwId", e.target.value)}
-                    placeholder="RW ID (UUID)"
-                    className="w-full rounded-md border px-3 py-1.5"
-                  />
-                )}
-                <FormError message={errors.rwId} />
-              </div>
-
-              <div>
-                <label className="mb-1 block font-medium text-neutral-700">
-                  RT {activeScope === "RT" ? "*" : ""}
-                </label>
-                {rts.length > 0 ? (
-                  <select
-                    value={values.rtId}
-                    disabled={submitting}
-                    onChange={(e) => onChangeField("rtId", e.target.value)}
-                    className="w-full rounded-md border px-3 py-1.5"
-                  >
-                    <option value="">Pilih RT</option>
-                    {filteredRts.map((rt) => (
-                      <option key={rt.id} value={rt.id}>
-                        RT {String(rt.nomor).padStart(2, "0")}
-                        {rt.nama ? ` - ${rt.nama}` : ""}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <input
-                    type="text"
-                    value={values.rtId}
-                    disabled={submitting}
-                    onChange={(e) => onChangeField("rtId", e.target.value)}
-                    placeholder="RT ID (UUID)"
-                    className="w-full rounded-md border px-3 py-1.5"
-                  />
-                )}
-                <FormError message={errors.rtId} />
-              </div>
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block font-medium text-neutral-700">
-                Berlaku Mulai *
-              </label>
-              <input
-                type="date"
-                value={values.berlakuMulai}
-                disabled={submitting}
-                onChange={(e) => onChangeField("berlakuMulai", e.target.value)}
-                className="w-full rounded-md border px-3 py-1.5"
-              />
-              <FormError message={errors.berlakuMulai} />
-            </div>
-
-            <div>
-              <label className="mb-1 block font-medium text-neutral-700">
-                Berlaku Sampai
-              </label>
-              <input
-                type="date"
-                value={values.berlakuSampai}
-                disabled={submitting}
-                onChange={(e) => onChangeField("berlakuSampai", e.target.value)}
-                className="w-full rounded-md border px-3 py-1.5"
-              />
-              <FormError message={errors.berlakuSampai} />
-            </div>
-          </div>
-
-          {mode === "assign" && (
-            <label className="flex items-center gap-2 pt-1 text-xs text-neutral-700">
-              <input
-                type="checkbox"
-                checked={values.deactivatePreviousSameRole}
-                disabled={submitting}
-                onChange={(e) =>
-                  onChangeField("deactivatePreviousSameRole", e.target.checked)
-                }
-              />
-              Nonaktifkan penugasan role yang sama sebelumnya pada scope ini
-            </label>
-          )}
-
-          <div className="flex justify-end gap-2 border-t pt-3">
-            <Button
-              type="button"
-              variant="outline"
+        {mode === "assign" && (
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="h-4 w-4 accent-primary"
+              checked={values.deactivatePreviousSameRole}
               disabled={submitting}
-              onClick={onClose}
-            >
-              Batal
-            </Button>
-            <Button
-              type="submit"
-              disabled={submitting}
-            >
-              {submitting ? "Menyimpan..." : submitLabel}
-            </Button>
-          </div>
-        </form>
-      </div>
-    </div>
+              onChange={(e) => onChangeField("deactivatePreviousSameRole", e.target.checked)}
+            />
+            Nonaktifkan penugasan role yang sama sebelumnya pada scope ini
+          </label>
+        )}
+      </form>
+    </Modal>
   );
 }

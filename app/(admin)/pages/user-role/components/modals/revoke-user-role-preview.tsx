@@ -1,41 +1,44 @@
-import { UserRoleItem } from "../../_types/user-role";
-import {
-  formatDateId,
-  formatLevelScope,
-  formatWilayahScope,
-} from "../../_utils/user-role-formatters";
+import type { UserRoleItem } from "../../_types/user-role";
+import { formatDateId, formatLevelScope, formatWilayahScope } from "../../_utils/user-role-formatters";
 
-interface RevokeUserRolePreviewProps {
-  item: UserRoleItem;
-}
+const roleName = (item: UserRoleItem) => item.role.nama ?? item.role.kode ?? "-";
 
-export function RevokeUserRolePreview({ item }: RevokeUserRolePreviewProps) {
+export function RevokeUserRolePreview({ targets }: { targets: UserRoleItem[] }) {
+  if (targets.length === 0) return null;
+
+  if (targets.length === 1) {
+    const item = targets[0];
+    const rows = [
+      ["Role", roleName(item)],
+      ["Scope", formatLevelScope(item.role.levelScope)],
+      ["Wilayah", formatWilayahScope(item)],
+      ["Masa berlaku", `${formatDateId(item.berlakuMulai)} – ${formatDateId(item.berlakuSampai)}`],
+    ] as const;
+
+    return (
+      <div className="space-y-1 rounded-md border bg-muted/40 p-3 text-sm">
+        {rows.map(([label, value]) => (
+          <div key={label}>
+            <span className="text-muted-foreground">{label}: </span>
+            <span className="font-medium">{value}</span>
+          </div>
+        ))}
+        <div className="pt-1 text-xs text-muted-foreground">ID: {item.id}</div>
+      </div>
+    );
+  }
+
   return (
-    <div className="rounded-md border bg-neutral-50 p-3 text-xs space-y-1.5">
-      <div className="flex justify-between gap-2">
-        <span className="text-neutral-500">Role</span>
-        <span className="font-medium text-neutral-900">
-          {item.role.nama ?? item.role.kode ?? "-"}
-        </span>
-      </div>
-      <div className="flex justify-between gap-2">
-        <span className="text-neutral-500">Scope</span>
-        <span className="font-medium text-neutral-900">
-          {formatLevelScope(item.role.levelScope)}
-        </span>
-      </div>
-      <div className="flex justify-between gap-2">
-        <span className="text-neutral-500">Wilayah</span>
-        <span className="font-medium text-neutral-900">
-          {formatWilayahScope(item)}
-        </span>
-      </div>
-      <div className="flex justify-between gap-2">
-        <span className="text-neutral-500">Masa Berlaku</span>
-        <span className="font-medium text-neutral-900">
-          {formatDateId(item.berlakuMulai)} - {formatDateId(item.berlakuSampai)}
-        </span>
-      </div>
+    <div className="max-h-40 space-y-1.5 overflow-y-auto rounded-md border bg-muted/40 p-3 text-sm">
+      {targets.map((item) => (
+        <div
+          key={item.id}
+          className="flex items-center justify-between gap-2 border-b pb-1.5 last:border-b-0 last:pb-0"
+        >
+          <span className="truncate font-medium">{roleName(item)}</span>
+          <span className="shrink-0 text-xs text-muted-foreground">{formatWilayahScope(item)}</span>
+        </div>
+      ))}
     </div>
   );
 }

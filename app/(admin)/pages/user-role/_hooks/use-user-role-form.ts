@@ -12,6 +12,7 @@ export function useUserRoleForm(initialState?: Partial<UserRoleFormState>) {
     ...initialState,
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string | null>(null);
 
   const setField = useCallback(
     <K extends keyof UserRoleFormState>(field: K, value: UserRoleFormState[K]) => {
@@ -27,6 +28,7 @@ export function useUserRoleForm(initialState?: Partial<UserRoleFormState>) {
   );
 
   const resetFromItem = useCallback((item?: UserRoleItem | null) => {
+    setError(null);
     if (!item) {
       setValues(DEFAULT_USER_ROLE_FORM);
       setErrors({});
@@ -57,6 +59,8 @@ export function useUserRoleForm(initialState?: Partial<UserRoleFormState>) {
   return {
     values,
     errors,
+    error,
+    setError,
     setField,
     resetFromItem,
     validate,

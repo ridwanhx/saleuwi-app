@@ -1,81 +1,31 @@
-import { UserRoleDetailData } from "../../_types/user-role-detail";
-import {
-  formatDateId,
-  formatLevelScope,
-  formatWilayahScope,
-} from "../../_utils/user-role-formatters";
-import { DetailTableCard } from "./detail-table-card";
-import { InfoRow } from "./info-row";
+import { retrieveUserRoleDetail } from "@/services/user-role.service";
+import { notFound } from "next/navigation";
 import { UserRoleDetailStats } from "./user-role-detail-stats";
 import { UserRoleHistoryTable } from "./user-role-history-table";
+import { UserRoleProfileCard } from "./user-role-profile-card";
 
-interface UserRoleDetailContentProps {
-  detail: UserRoleDetailData;
-}
+export async function UserRoleDetailContent({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
 
-export function UserRoleDetailContent({ detail }: UserRoleDetailContentProps) {
+  const detail = await retrieveUserRoleDetail(id).catch((error) => {
+    if (error instanceof Error && error.message === "INVALID_USER_ROLE_ID") return null;
+    throw error;
+  });
+  if (!detail) notFound();
+
+  const { record, riwayat } = detail;
+
   return (
-    <div className="space-y-4">
-      <UserRoleDetailStats detail={detail} />
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <UserRoleProfileCard record={record} />
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <DetailTableCard
-          title="Informasi Penugasan Role"
-          description="Detail hak akses, scope wilayah, dan masa berlaku."
-        >
-          <InfoRow label="ID Penugasan" value={detail.id} />
-          <InfoRow label="ID User" value={detail.userId} />
-          <InfoRow
-            label="Role"
-            value={detail.role.nama ?? detail.role.kode ?? "-"}
-          />
-          <InfoRow
-            label="Kode Role"
-            value={detail.role.kode ?? "-"}
-          />
-          <InfoRow
-            label="Level Scope"
-            value={formatLevelScope(detail.role.levelScope)}
-          />
-          <InfoRow label="Wilayah" value={formatWilayahScope(detail)} />
-          <InfoRow label="Berlaku Mulai" value={formatDateId(detail.berlakuMulai)} />
-          <InfoRow
-            label="Berlaku Sampai"
-            value={formatDateId(detail.berlakuSampai)}
-          />
-          <InfoRow
-            label="Status"
-            value={detail.isAktif ? "Aktif" : "Dicabut / Nonaktif"}
-          />
-        </DetailTableCard>
-
-        <DetailTableCard
-          title="Informasi User & Wilayah"
-          description="Data identitas akun terkait dan cakupan RW/RT."
-        >
-          <InfoRow label="Nama User" value={detail.user?.namaLengkap ?? "-"} />
-          <InfoRow label="NIK" value={detail.user?.nik ?? "-"} />
-          <InfoRow label="Email" value={detail.user?.email ?? "-"} />
-          <InfoRow label="No. HP" value={detail.user?.noHp ?? "-"} />
-          <InfoRow
-            label="RW"
-            value={detail.rw ? `${detail.rw.kode} - ${detail.rw.nama}` : "-"}
-          />
-          <InfoRow
-            label="RT"
-            value={detail.rt ? `RT ${detail.rt.nomor}${detail.rt.nama ? ` (${detail.rt.nama})` : ""}` : "-"}
-          />
-          <InfoRow label="Dibuat Pada" value={formatDateId(detail.createdAt)} />
-          <InfoRow label="Diperbarui Pada" value={formatDateId(detail.updatedAt)} />
-        </DetailTableCard>
+      <div className="min-w-0 space-y-6 lg:col-span-2">
+        <UserRoleDetailStats
+          total={riwayat.length}
+          active={riwayat.filter((r) => r.isAktif).length}
+        />
+        <UserRoleHistoryTable rows={riwayat} currentId={record.id} />
       </div>
-
-      <DetailTableCard
-        title="Riwayat Penugasan Role User"
-        description="Daftar penugasan role yang tercatat pada user ini."
-      >
-        <UserRoleHistoryTable items={detail.riwayatPenugasan ?? []} />
-      </DetailTableCard>
     </div>
   );
 }

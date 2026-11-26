@@ -1,25 +1,39 @@
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 
-interface DetailTableCardProps {
-  title: string;
-  description?: string;
-  children: ReactNode;
-}
+export const DETAIL_ROW_CLASS = "border-b border-border last:border-0 hover:bg-muted/50";
 
-export function DetailTableCard({
-  title,
-  description,
-  children,
-}: DetailTableCardProps) {
+type DetailTableCardProps = {
+  title: string;
+  columns: string[];
+  /** Kelas min-width Tailwind, mis. "min-w-135". */
+  minWidth: string;
+  children: ReactNode;
+};
+
+export function DetailTableCard({ title, columns, minWidth, children }: DetailTableCardProps) {
   return (
-    <div className="rounded-lg border bg-white">
-      <div className="border-b px-4 py-3">
-        <h2 className="text-base font-semibold text-neutral-900">{title}</h2>
-        {description && (
-          <p className="mt-0.5 text-xs text-neutral-500">{description}</p>
-        )}
-      </div>
-      <div className="p-4">{children}</div>
-    </div>
+    <Card className="min-w-0">
+      <CardHeader className="px-4 py-4 sm:px-6">
+        <CardTitle className="text-base sm:text-lg">{title}</CardTitle>
+      </CardHeader>
+      <CardContent className="p-0">
+        <div className="w-full overflow-x-auto">
+          <table className={cn("data-table w-full text-xs sm:text-sm", minWidth)}>
+            <thead>
+              <tr className="border-b border-border bg-muted/50">
+                {columns.map((column) => (
+                  <th key={column} className="px-4 py-3 text-left font-medium text-muted-foreground">
+                    {column}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>{children}</tbody>
+          </table>
+        </div>
+      </CardContent>
+    </Card>
   );
 }

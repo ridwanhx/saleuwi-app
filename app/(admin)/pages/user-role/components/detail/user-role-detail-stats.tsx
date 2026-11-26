@@ -1,42 +1,27 @@
-import { UserRoleDetailData } from "../../_types/user-role-detail";
-import { formatDateId, formatLevelScope } from "../../_utils/user-role-formatters";
+import { GradientCard } from "@/components/ui/gradient-card";
+import { CheckCircle2, ShieldCheck, XCircle } from "lucide-react";
 
-interface UserRoleDetailStatsProps {
-  detail: UserRoleDetailData;
-}
-
-export function UserRoleDetailStats({ detail }: UserRoleDetailStatsProps) {
-  const historyCount = detail.riwayatPenugasan?.length ?? 0;
-
-  const stats = [
-    {
-      label: "Status Penugasan",
-      value: detail.isAktif ? "Aktif" : "Nonaktif / Dicabut",
-    },
-    {
-      label: "Level Scope",
-      value: formatLevelScope(detail.role.levelScope),
-    },
-    {
-      label: "Berlaku Sejak",
-      value: formatDateId(detail.berlakuMulai),
-    },
-    {
-      label: "Total Riwayat Role User",
-      value: historyCount,
-    },
-  ];
-
+export function UserRoleDetailStats({ total, active }: { total: number; active: number }) {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-      {stats.map((stat) => (
-        <div key={stat.label} className="rounded-lg border p-3.5">
-          <p className="text-xs text-neutral-500">{stat.label}</p>
-          <p className="mt-1 text-base font-semibold text-neutral-900">
-            {stat.value}
-          </p>
-        </div>
-      ))}
+    <div className="grid gap-4 sm:grid-cols-3">
+      <GradientCard
+        title="Total Riwayat Role"
+        value={String(total)}
+        variant="primary"
+        icon={<ShieldCheck className="h-4 w-4" />}
+      />
+      <GradientCard
+        title="Role Aktif"
+        value={String(active)}
+        variant="success"
+        icon={<CheckCircle2 className="h-4 w-4" />}
+      />
+      <GradientCard
+        title="Dicabut / Nonaktif"
+        value={String(total - active)}
+        variant="info"
+        icon={<XCircle className="h-4 w-4" />}
+      />
     </div>
   );
 }

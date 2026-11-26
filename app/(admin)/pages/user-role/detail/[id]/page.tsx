@@ -1,82 +1,38 @@
+import { PageHeader } from "@/components/layout/page-header";
+import { Button } from "@/components/ui/button";
+import type { Metadata } from "next";
 import Link from "next/link";
-import { retrieveUserRoleDetail } from "@/services/user-role.service";
-import { UserRoleItem } from "../../_types/user-role";
+import { Suspense } from "react";
 import { UserRoleDetailContent } from "../../components/detail/user-role-detail-content";
 import { UserRoleDetailFallback } from "../../components/detail/user-role-detail-fallback";
+import { USER_ROLE_ROUTES } from "../../_constants/user-role";
 
-interface UserRoleDetailPageProps {
+type PageProps = {
   params: Promise<{ id: string }>;
-}
+};
 
-type ServiceItem = NonNullable<
-  Awaited<ReturnType<typeof retrieveUserRoleDetail>>
->["record"];
+export const metadata: Metadata = {
+  title: "Detail Penugasan Role",
+};
 
-const toItemDto = (item: Omit<ServiceItem, "user">): UserRoleItem => ({
-  ...item,
-  berlakuMulai: item.berlakuMulai.toISOString(),
-  berlakuSampai: item.berlakuSampai?.toISOString() ?? null,
-  createdAt: item.createdAt.toISOString(),
-  updatedAt: item.updatedAt.toISOString(),
-});
-
-export default async function UserRoleDetailPage({
-  params,
-}: UserRoleDetailPageProps) {
-  const { id } = await params;
-
-  const detail = await retrieveUserRoleDetail(id).catch((error) => {
-    if (error instanceof Error && error.message === "INVALID_USER_ROLE_ID") {
-      return null;
-    }
-    throw error;
-  });
-
-  if (!detail) {
-    return (
-      <section className="space-y-4">
-        <UserRoleDetailFallback message="Data penugasan role tidak ditemukan atau ID tidak valid." />
-      </section>
-    );
-  }
-
-  const { record, riwayat } = detail;
-  const { user, ...item } = record;
-
+export default function UserRoleDetailPage({ params }: PageProps) {
   return (
-    <section className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold text-neutral-900">
-            Detail Penugasan Role
-          </h1>
-          <p className="text-sm text-neutral-500">
-            Informasi lengkap hak akses, cakupan wilayah RW/RT, dan riwayat
-            penugasan user.
-          </p>
-        </div>
-
-        <Link
-          href={`/user-role?userId=${encodeURIComponent(record.userId)}`}
-          className="rounded-md border px-3.5 py-1.5 text-sm font-medium hover:bg-neutral-50"
-        >
-          Kembali
-        </Link>
+    <div className="space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <PageHeader
+          title="Detail Penugasan Role"
+          description="Informasi hak akses, cakupan wilayah RW/RT, masa berlaku, dan riwayat penugasan user."
+        />
+        <Button className="w-full shrink-0 sm:w-auto">
+          <Link href={USER_ROLE_ROUTES.list} className="flex w-full items-center justify-center gap-2">
+            Kembali
+          </Link>
+        </Button>
       </div>
 
-      <UserRoleDetailContent
-        detail={{
-          ...toItemDto(item),
-          user: {
-            id: user.id,
-            nik: user.nik,
-            email: user.email,
-            noHp: user.noHp,
-            namaLengkap: user.warga?.namaLengkap ?? null,
-          },
-          riwayatPenugasan: riwayat.map(toItemDto),
-        }}
-      />
-    </section>
+      <Suspense fallback={<UserRoleDetailFallback />}>
+        <UserRoleDetailContent params={params} />
+      </Suspense>
+    </div>
   );
 }

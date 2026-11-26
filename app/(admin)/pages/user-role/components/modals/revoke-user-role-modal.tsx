@@ -1,129 +1,117 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { UserRoleItem } from "../../_types/user-role";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Modal } from "@/components/ui/modal";
+import { AlertTriangle } from "lucide-react";
+import { useState } from "react";
+import type { UserRoleItem } from "../../_types/user-role";
 import { FormError } from "../shared/form-error";
 import { RevokeUserRolePreview } from "./revoke-user-role-preview";
 
-interface RevokeUserRoleModalProps {
+type RevokeUserRoleModalProps = {
   open: boolean;
-  item: UserRoleItem | null;
-  submitting?: boolean;
-  onConfirm: (id: string, berlakuSampai?: string) => Promise<unknown>;
+  targets: UserRoleItem[];
+  /** Melempar error bila gagal; modal tetap terbuka dan menampilkan pesannya. */
+  onConfirm: (ids: string[], berlakuSampai?: string) => Promise<unknown>;
   onClose: () => void;
-}
+};
 
-interface RevokeUserRoleModalBodyProps {
-  item: UserRoleItem;
-  submitting: boolean;
-  onConfirm: (id: string, berlakuSampai?: string) => Promise<unknown>;
-  onClose: () => void;
-}
+const today = () => new Date().toISOString().slice(0, 10);
 
-function RevokeUserRoleModalBody({
-  item,
-  submitting,
-  onConfirm,
-  onClose,
-}: RevokeUserRoleModalBodyProps) {
-  const [berlakuSampai, setBerlakuSampai] = useState(() =>
-    new Date().toISOString().slice(0, 10)
-  );
-  const [error, setError] = useState<string | undefined>(undefined);
+export function RevokeUserRoleModal({ open, targets, onConfirm, onClose }: RevokeUserRoleModalProps) {
+  const [berlakuSampai, setBerlakuSampai] = useState(today);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const isSingle = targets.length === 1;
 
-    if (berlakuSampai && new Date(berlakuSampai) < new Date(item.berlakuMulai)) {
-      setError("Tanggal pencabutan tidak boleh sebelum tanggal berlaku mulai");
-      return;
-    }
-
-    setError(undefined);
-    await onConfirm(item.id, berlakuSampai || undefined);
+  const finish = () => {
+    setError(null);
+    setBerlakuSampai(today());
     onClose();
   };
 
+  const handleClose = () => {
+    if (!submitting) finish();
+  };
+
+  const handleConfirm = async () => {
+    if (targets.length === 0) return;
+
+    const end = new Date(berlakuSampai);
+    if (berlakuSampai && targets.some((t) => end < new Date(t.berlakuMulai))) {
+      setError("Tanggal pencabutan tidak boleh sebelum tanggal berlaku mulai.");
+      return;
+    }
+
+    setSubmitting(true);
+    setError(null);
+    try {
+      await onConfirm(
+        targets.map((t) => t.id),
+        berlakuSampai || undefined
+      );
+      finish();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal mencabut penugasan role.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-md rounded-lg border bg-white p-5 shadow-lg">
-        <div className="flex items-center justify-between border-b pb-3">
-          <h2 className="text-base font-semibold text-neutral-900">
-            Cabut Penugasan Role
-          </h2>
-          <button
+    <Modal
+      open={open}
+      onClose={handleClose}
+      title={isSingle ? "Konfirmasi Cabut Role" : `Konfirmasi Cabut ${targets.length} Role`}
+      description="Penugasan akan dinonaktifkan dan riwayatnya tetap tersimpan."
+      footer={
+        <>
+          <Button type="button" variant="outline" onClick={handleClose} disabled={submitting}>
+            Batal
+          </Button>
+          <Button
             type="button"
-            onClick={onClose}
-            className="text-sm text-neutral-500 hover:text-neutral-800"
+            variant="destructive"
+            onClick={handleConfirm}
+            disabled={submitting || targets.length === 0}
           >
-            ✕
-          </button>
+            {submitting ? "Mencabut..." : isSingle ? "Ya, Cabut Role" : `Ya, Cabut (${targets.length})`}
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <FormError message={error} />
+
+        <div className="flex items-start gap-3 rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+          <p className="font-medium text-destructive">
+            {isSingle
+              ? "Apakah Anda yakin ingin mencabut penugasan role ini?"
+              : `Apakah Anda yakin ingin mencabut ${targets.length} penugasan role terpilih?`}
+          </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-4 space-y-4 text-sm">
-          <p className="text-neutral-600">
-            Role ini akan dinonaktifkan (`isAktif = false`) dan riwayat penugasannya
-            tetap tersimpan.
-          </p>
+        <RevokeUserRolePreview targets={targets} />
 
-          <RevokeUserRolePreview item={item} />
-
-          <div>
-            <label className="mb-1 block font-medium text-neutral-700">
-              Tanggal Berakhir / Dicabut
-            </label>
-            <input
-              type="date"
-              value={berlakuSampai}
-              disabled={submitting}
-              onChange={(e) => {
-                setBerlakuSampai(e.target.value);
-                setError(undefined);
-              }}
-              className="w-full rounded-md border px-3 py-1.5"
-            />
-            <FormError message={error} />
-          </div>
-
-          <div className="flex justify-end gap-2 border-t pt-3">
-            <button
-              type="button"
-              disabled={submitting}
-              onClick={onClose}
-              className="rounded-md border px-3.5 py-1.5 text-sm font-medium hover:bg-neutral-50 disabled:opacity-50"
-            >
-              Batal
-            </button>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="rounded-md bg-red-600 px-3.5 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
-            >
-              {submitting ? "Mencabut..." : "Cabut Role"}
-            </button>
-          </div>
-        </form>
+        <div className="space-y-1.5">
+          <label htmlFor="revoke-user-role-sampai" className="text-sm font-medium">
+            Tanggal Berakhir / Dicabut
+          </label>
+          <Input
+            id="revoke-user-role-sampai"
+            type="date"
+            value={berlakuSampai}
+            disabled={submitting}
+            onChange={(e) => {
+              setBerlakuSampai(e.target.value);
+              setError(null);
+            }}
+          />
+        </div>
       </div>
-    </div>
-  );
-}
-
-export function RevokeUserRoleModal({
-  open,
-  item,
-  submitting = false,
-  onConfirm,
-  onClose,
-}: RevokeUserRoleModalProps) {
-  if (!open || !item) return null;
-
-  return (
-    <RevokeUserRoleModalBody
-      key={item.id}
-      item={item}
-      submitting={submitting}
-      onConfirm={onConfirm}
-      onClose={onClose}
-    />
+    </Modal>
   );
 }

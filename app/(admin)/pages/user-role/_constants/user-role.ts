@@ -1,6 +1,11 @@
-import { LevelScope } from "@/app/generated/prisma/client";
+import type { LevelScope } from "@/app/generated/prisma/client";
 
 export const USER_ROLE_PAGE_SIZE = 10;
+
+export const USER_ROLE_ROUTES = {
+  list: "/pages/user-role",
+  detail: (id: string) => `/pages/user-role/detail/${id}`,
+} as const;
 
 export const LEVEL_SCOPE_LABELS: Record<LevelScope, string> = {
   RW: "Scope RW",
@@ -9,7 +14,7 @@ export const LEVEL_SCOPE_LABELS: Record<LevelScope, string> = {
 };
 
 export const STATUS_PENUGASAN_FILTER = [
-  { value: "ALL", label: "Semua Status" },
+  { value: "ALL", label: "Semua status" },
   { value: "ACTIVE", label: "Aktif" },
   { value: "INACTIVE", label: "Dicabut / Nonaktif" },
 ] as const;

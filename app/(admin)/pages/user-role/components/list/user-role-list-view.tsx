@@ -1,13 +1,12 @@
 "use client";
 
+import { Card, CardContent } from "@/components/ui/card";
 import { useState } from "react";
-import { Breadcrumb } from "@/components/layout/breadcrumb";
-import { USER_ROLE_PAGE_SIZE } from "../../_constants/user-role";
 import { useSelection } from "../../_hooks/use-selection";
 import { useUserRoleFilters } from "../../_hooks/use-user-role-filters";
 import { useUserRoleOptions } from "../../_hooks/use-user-role-options";
 import { useUserRoles } from "../../_hooks/use-user-roles";
-import { UserRoleItem } from "../../_types/user-role";
+import type { UserRoleItem } from "../../_types/user-role";
 import { AssignUserRoleModal } from "../modals/assign-user-role-modal";
 import { EditUserRoleModal } from "../modals/edit-user-role-modal";
 import { RevokeUserRoleModal } from "../modals/revoke-user-role-modal";
@@ -22,149 +21,133 @@ import { UserRoleTable } from "./user-role-table";
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-interface UserRoleListViewProps {
-  userId: string;
-}
-
-export function UserRoleListView({ userId }: UserRoleListViewProps) {
+/** Komposisi halaman daftar penugasan role: state & logika ada di _hooks, tampilan di komponen anak. */
+export function UserRoleListView({ userId }: { userId: string }) {
   const [userIdInput, setUserIdInput] = useState(userId);
-  const [page, setPage] = useState(1);
-  const [assignOpen, setAssignOpen] = useState(false);
-  const [editItem, setEditItem] = useState<UserRoleItem | null>(null);
-  const [revokeItem, setRevokeItem] = useState<UserRoleItem | null>(null);
 
   // Hanya UUID utuh yang di-fetch; ketikan setengah jalan tidak memicu error 400 per karakter.
   const trimmedUserId = userIdInput.trim();
   const activeUserId = UUID_REGEX.test(trimmedUserId) ? trimmedUserId : "";
 
-  const {
-    items,
-    loading,
-    submitting,
-    error,
-    feedback,
-    clearMessages,
-    assignRole,
-    editRole,
-    revokeRole,
-  } = useUserRoles(activeUserId);
-  const filters = useUserRoleFilters(items);
-  const selection = useSelection();
   const options = useUserRoleOptions();
+  const data = useUserRoles(activeUserId);
+  const filters = useUserRoleFilters(data.items);
+  const selection = useSelection();
 
-  const { filteredItems } = filters;
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredItems.length / USER_ROLE_PAGE_SIZE)
-  );
-  const currentPage = Math.min(page, totalPages);
-  const pageItems = filteredItems.slice(
-    (currentPage - 1) * USER_ROLE_PAGE_SIZE,
-    currentPage * USER_ROLE_PAGE_SIZE
-  );
+  const [isAssignOpen, setIsAssignOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<UserRoleItem | null>(null);
+  const [revokeTargets, setRevokeTargets] = useState<UserRoleItem[]>([]);
 
-  // Seleksi hanya dihitung untuk baris yang masih lolos filter, agar tidak ada
-  // baris tersembunyi yang ikut dicabut.
-  const selectedItems = filteredItems.filter((item) =>
-    selection.isSelected(item.id)
-  );
+  // Seleksi hanya dihitung untuk baris yang masih lolos filter, agar tidak ada baris tersembunyi yang ikut dicabut.
+  const selectedItems = filters.filteredItems.filter((item) => selection.selected.has(item.id));
   const revocableItems = selectedItems.filter((item) => item.isAktif);
 
-  const handleBatchRevoke = async () => {
-    if (!window.confirm(`Cabut ${revocableItems.length} penugasan role terpilih?`)) {
-      return;
-    }
-    try {
-      // Berurutan: hook memakai satu state submitting/feedback bersama.
-      for (const { id } of revocableItems) {
-        await revokeRole(id);
-      }
-    } catch {
-      // Pesan error sudah ditampilkan oleh hook.
-    } finally {
-      selection.clear();
+  const handleRefresh = async () => {
+    await data.reload();
+    selection.clear();
+  };
+
+  const handleSelectAll = (checked: boolean) => {
+    if (checked) selection.set(filters.items.map((item) => item.id));
+    else selection.clear();
+  };
+
+  // Berurutan: hook memakai satu state submitting/feedback bersama.
+  // Gagal di tengah => error dilempar ke modal; yang sudah dicabut tidak ikut dikirim ulang.
+  const handleRevokeConfirm = async (ids: string[], berlakuSampai?: string) => {
+    for (const id of ids) {
+      await data.revokeRole(id, berlakuSampai);
+      selection.remove([id]);
+      setRevokeTargets((prev) => prev.filter((item) => item.id !== id));
     }
   };
 
   return (
-    <section className="space-y-4">
-      <Breadcrumb />
-
+    <div className="space-y-6">
       <UserRoleListHeader
-        userId={userIdInput}
-        onUserIdChange={setUserIdInput}
-        onOpenAssignModal={() => setAssignOpen(true)}
+        loading={data.loading}
+        onRefresh={handleRefresh}
+        onAssign={() => setIsAssignOpen(true)}
       />
 
-      <UserRoleFeedbackBanner
-        feedback={feedback}
-        error={error}
-        onDismiss={clearMessages}
-      />
+      <UserRoleStatsGrid items={data.items} />
 
-      <UserRoleStatsGrid items={items} />
+      <Card>
+        <CardContent className="p-5">
+          <UserRoleFiltersBar
+            userId={userIdInput}
+            users={options.users}
+            onUserIdChange={setUserIdInput}
+            search={filters.search}
+            statusFilter={filters.statusFilter}
+            scopeFilter={filters.scopeFilter}
+            hasActiveFilter={filters.hasActiveFilter}
+            onSearchChange={filters.setSearch}
+            onStatusChange={filters.setStatusFilter}
+            onScopeChange={filters.setScopeFilter}
+            onResetFilters={filters.reset}
+          />
+          <UserRoleFeedbackBanner
+            feedback={data.feedback}
+            error={data.error}
+            onDismiss={data.clearMessages}
+          />
+        </CardContent>
 
-      <UserRoleFiltersBar
-        search={filters.search}
-        onSearchChange={filters.setSearch}
-        statusFilter={filters.statusFilter}
-        onStatusFilterChange={filters.setStatusFilter}
-        scopeFilter={filters.scopeFilter}
-        onScopeFilterChange={filters.setScopeFilter}
-      />
+        <CardContent className="p-0">
+          <UserRoleBatchBar
+            selectedCount={selectedItems.length}
+            onBatchRevoke={
+              revocableItems.length > 0 ? () => setRevokeTargets(revocableItems) : undefined
+            }
+          />
+          <UserRoleTable
+            items={filters.items}
+            loading={data.loading}
+            userSelected={Boolean(activeUserId)}
+            hasActiveFilter={filters.hasActiveFilter}
+            selectedIds={selection.selected}
+            onSelectAll={handleSelectAll}
+            onToggleOne={selection.toggle}
+            onEditOne={setEditingItem}
+            onRevokeOne={(item) => setRevokeTargets([item])}
+            onResetFilters={filters.reset}
+          />
+        </CardContent>
 
-      <UserRoleBatchBar
-        selectedCount={selectedItems.length}
-        submitting={submitting}
-        onClearSelection={selection.clear}
-        onBatchRevoke={revocableItems.length > 0 ? handleBatchRevoke : undefined}
-      />
-
-      <UserRoleTable
-        items={pageItems}
-        loading={loading}
-        submitting={submitting}
-        selectedIds={selection.selectedIds}
-        onToggleSelect={selection.toggle}
-        onToggleSelectAll={selection.toggleAll}
-        onEdit={setEditItem}
-        onRevoke={(id) =>
-          setRevokeItem(items.find((item) => item.id === id) ?? null)
-        }
-      />
-
-      <UserRolePagination
-        page={currentPage}
-        pageSize={USER_ROLE_PAGE_SIZE}
-        totalItems={filteredItems.length}
-        onPageChange={setPage}
-      />
+        {!data.loading && (
+          <UserRolePagination
+            page={filters.page}
+            pageSize={filters.pageSize}
+            totalItems={filters.totalItems}
+            totalPages={filters.totalPages}
+            onPageChange={filters.setPage}
+          />
+        )}
+      </Card>
 
       <AssignUserRoleModal
-        open={assignOpen}
+        open={isAssignOpen}
         defaultUserId={activeUserId}
-        submitting={submitting}
+        submitting={data.submitting}
         {...options}
-        onSubmit={assignRole}
-        onClose={() => setAssignOpen(false)}
+        onSubmit={data.assignRole}
+        onClose={() => setIsAssignOpen(false)}
       />
-
       <EditUserRoleModal
-        open={editItem !== null}
-        item={editItem}
-        submitting={submitting}
+        open={Boolean(editingItem)}
+        item={editingItem}
+        submitting={data.submitting}
         {...options}
-        onSubmit={editRole}
-        onClose={() => setEditItem(null)}
+        onSubmit={data.editRole}
+        onClose={() => setEditingItem(null)}
       />
-
       <RevokeUserRoleModal
-        open={revokeItem !== null}
-        item={revokeItem}
-        submitting={submitting}
-        onConfirm={revokeRole}
-        onClose={() => setRevokeItem(null)}
+        open={revokeTargets.length > 0}
+        targets={revokeTargets}
+        onConfirm={handleRevokeConfirm}
+        onClose={() => setRevokeTargets([])}
       />
-    </section>
+    </div>
   );
 }

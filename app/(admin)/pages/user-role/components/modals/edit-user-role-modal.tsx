@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, type FormEvent } from "react";
-import {
+import { useUserRoleForm } from "../../_hooks/use-user-role-form";
+import type {
   RoleOption,
   RtOption,
   RwOption,
@@ -9,10 +10,9 @@ import {
   UserOption,
   UserRoleItem,
 } from "../../_types/user-role";
-import { useUserRoleForm } from "../../_hooks/use-user-role-form";
 import { UserRoleFormModal } from "./user-role-form-modal";
 
-interface EditUserRoleModalProps {
+type EditUserRoleModalProps = {
   open: boolean;
   item: UserRoleItem | null;
   submitting?: boolean;
@@ -22,50 +22,57 @@ interface EditUserRoleModalProps {
   rts?: RtOption[];
   onSubmit: (id: string, payload: UpdateUserRolePayload) => Promise<unknown>;
   onClose: () => void;
-}
+};
 
 export function EditUserRoleModal({
   open,
   item,
   submitting = false,
-  users = [],
-  roles = [],
-  rws = [],
-  rts = [],
+  users,
+  roles,
+  rws,
+  rts,
   onSubmit,
   onClose,
 }: EditUserRoleModalProps) {
-  const { values, errors, setField, resetFromItem, validate } = useUserRoleForm();
+  const form = useUserRoleForm();
+  const { values, resetFromItem, setField, validate, setError } = form;
 
   useEffect(() => {
-    if (open) {
-      resetFromItem(item);
-    }
+    if (open) resetFromItem(item);
   }, [open, item, resetFromItem]);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!item) return;
+    setError(null);
     if (!validate(item.role.levelScope)) return;
 
-    await onSubmit(item.id, {
-      rwId: values.rwId.trim() || null,
-      rtId: values.rtId.trim() || null,
-      berlakuMulai: values.berlakuMulai || undefined,
-      berlakuSampai: values.berlakuSampai || null,
-      isAktif: item.isAktif,
-    });
-    onClose();
+    try {
+      await onSubmit(item.id, {
+        rwId: values.rwId.trim() || null,
+        rtId: values.rtId.trim() || null,
+        berlakuMulai: values.berlakuMulai || undefined,
+        berlakuSampai: values.berlakuSampai || null,
+        isAktif: item.isAktif,
+      });
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal memperbarui penugasan role.");
+    }
   };
 
   return (
     <UserRoleFormModal
       open={open}
+      idPrefix="edit-user-role"
       title="Edit Penugasan Role"
-      submitLabel="Simpan Perubahan"
+      description="Perbarui scope wilayah dan masa berlaku penugasan role."
+      labels={{ cancel: "Batal", submit: "Simpan Perubahan", submitting: "Menyimpan..." }}
       mode="edit"
       values={values}
-      errors={errors}
+      errors={form.errors}
+      error={form.error}
       submitting={submitting}
       users={users}
       roles={roles}
