@@ -18,6 +18,8 @@ import {
   // User,
   Users,
   FolderOpen,
+  MapPinned,
+  UserRoundShield,
 } from "lucide-react";
 
 export const navigation: NavGroup[] = [
@@ -38,7 +40,12 @@ export const navigation: NavGroup[] = [
       {
         title: "Role Assignment",
         href: "/pages/user-role",
-        icon: Users,
+        icon: UserRoundShield,
+      },
+      {
+        title: "Regional Management",
+        href: "/pages/regional",
+        icon: MapPinned,
       },
     ],
   },
