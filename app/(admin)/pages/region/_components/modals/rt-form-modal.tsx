@@ -2,7 +2,7 @@
 
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { regionApi } from "../../_services/region-api";
 import type { Rt, RtFormValues, Rw } from "../../_types/region";
 import { EMPTY_RT_FORM, toRtFormValues, toRtPayload } from "../../_utils/region-form";
@@ -20,13 +20,16 @@ type Props = {
 };
 
 export function RtFormModal({ open, rt, rws, defaultRwId, onClose, onSuccess }: Props) {
-  const [values, setValues] = useState<RtFormValues>(EMPTY_RT_FORM);
+  const initial = () =>
+    rt ? toRtFormValues(rt) : { ...EMPTY_RT_FORM, rwId: defaultRwId ?? rws[0]?.id ?? "" };
+  const [values, setValues] = useState<RtFormValues>(initial);
+  const [synced, setSynced] = useState({ open, rt });
 
-  useEffect(() => {
-    if (open) {
-      setValues(rt ? toRtFormValues(rt) : { ...EMPTY_RT_FORM, rwId: defaultRwId ?? rws[0]?.id ?? "" });
-    }
-  }, [open, rt, defaultRwId, rws]);
+  // Reset hanya saat modal dibuka / target edit berganti (bukan tiap rws berubah).
+  if (synced.open !== open || synced.rt !== rt) {
+    setSynced({ open, rt });
+    if (open) setValues(initial());
+  }
 
   return (
     <RegionFormModal

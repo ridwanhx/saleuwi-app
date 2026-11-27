@@ -12,3 +12,5 @@ export const RW_FIELDS = [
   ["kotaKabupaten", "Kota/Kabupaten"],
   ["provinsi", "Provinsi"],
 ] as const;
+
+export const REGION_PAGE_SIZE = 10;

@@ -1,4 +1,5 @@
 import { EmptyState } from "@/components/ui/empty-state";
+import { cn } from "@/lib/utils";
 import { MapPin, Pencil, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -12,6 +13,10 @@ type Props<T> = {
   loading: boolean;
   hasActiveFilter: boolean;
   emptyText: string;
+  selectedIds: Set<string>;
+  onSelectAll: (checked: boolean) => void;
+  onToggleOne: (id: string) => void;
+  onResetFilters: () => void;
   rowId: (row: T) => string;
   rowLabel: (row: T) => string;
   cells: (row: T) => ReactNode[];
@@ -26,6 +31,10 @@ export function RegionTable<T>({
   loading,
   hasActiveFilter,
   emptyText,
+  selectedIds,
+  onSelectAll,
+  onToggleOne,
+  onResetFilters,
   rowId,
   rowLabel,
   cells,
@@ -43,15 +52,27 @@ export function RegionTable<T>({
         icon={<MapPin className="h-8 w-8" />}
         title="Data tidak ditemukan"
         description={hasActiveFilter ? "Coba ubah kata kunci pencarian atau filter." : emptyText}
+        action={hasActiveFilter ? { label: "Reset filter", onClick: onResetFilters } : undefined}
       />
     );
   }
+
+  const allSelected = rows.every((r) => selectedIds.has(rowId(r)));
 
   return (
     <div className="overflow-x-auto">
       <table className="data-table w-full text-sm">
         <thead>
           <tr className="border-b border-border bg-muted/50">
+            <th className="w-10 px-4 py-3">
+              <input
+                type="checkbox"
+                className="h-4 w-4 accent-primary"
+                checked={allSelected}
+                onChange={(e) => onSelectAll(e.target.checked)}
+                aria-label="Select all"
+              />
+            </th>
             {columns.map((c) => (
               <th key={c} className={TH}>
                 {c}
@@ -62,7 +83,22 @@ export function RegionTable<T>({
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={rowId(row)} className="border-b border-border last:border-0 hover:bg-muted/50">
+            <tr
+              key={rowId(row)}
+              className={cn(
+                "border-b border-border last:border-0",
+                selectedIds.has(rowId(row)) ? "bg-muted/60" : "hover:bg-muted/50",
+              )}
+            >
+              <td className="px-4 py-3">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 accent-primary"
+                  checked={selectedIds.has(rowId(row))}
+                  onChange={() => onToggleOne(rowId(row))}
+                  aria-label={`Select ${rowLabel(row)}`}
+                />
+              </td>
               {cells(row).map((cell, i) => (
                 <td key={i} className="px-4 py-3">
                   {cell}

@@ -16,10 +16,8 @@ export function useRegions() {
     [],
   );
 
-  /** @returns true bila data berhasil dimuat. */
-  const refresh = useCallback(
+  const load = useCallback(
     async (message?: string): Promise<boolean> => {
-      setLoading(true);
       try {
         const [rw, rt] = await Promise.all([regionApi.listRw(), regionApi.listRt()]);
         if (rw.ok && rt.ok && Array.isArray(rw.data) && Array.isArray(rt.data)) {
@@ -40,9 +38,17 @@ export function useRegions() {
     [notify],
   );
 
+  const refresh = useCallback(
+    (message?: string) => {
+      setLoading(true);
+      return load(message);
+    },
+    [load],
+  );
+
   useEffect(() => {
-    refresh();
-  }, [refresh]);
+    Promise.resolve().then(() => load());
+  }, [load]);
 
   return { rws, rts, loading, banner, notify, refresh, dismissBanner: () => setBanner(null) };
 }

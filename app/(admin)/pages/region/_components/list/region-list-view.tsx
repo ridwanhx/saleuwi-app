@@ -10,7 +10,9 @@ import { cn } from "@/lib/utils";
 import { Building2, MapPin, Plus, RefreshCcw, Search } from "lucide-react";
 import { useState } from "react";
 import { UserFeedbackBanner } from "../../../user/_components/list/user-feedback-banner";
-import { REGION_TABS, RW_FIELDS } from "../../_constants/region";
+import { UserPagination } from "../../../user/_components/list/user-pagination";
+import { useSelection } from "../../../user/_hooks/use-selection";
+import { REGION_PAGE_SIZE, REGION_TABS, RW_FIELDS } from "../../_constants/region";
 import { useRegions } from "../../_hooks/use-regions";
 import { regionApi } from "../../_services/region-api";
 import type { Rt, Rw } from "../../_types/region";
@@ -18,18 +20,21 @@ import { formatRt } from "../../_utils/region-form";
 import { DeleteRegionModal } from "../modals/delete-region-modal";
 import { RtFormModal } from "../modals/rt-form-modal";
 import { RwFormModal } from "../modals/rw-form-modal";
+import { RegionBatchBar } from "./region-batch-bar";
 import { RegionTable } from "./region-table";
 
 type Tab = (typeof REGION_TABS)[number]["id"];
 
 const muted = (text: string) => <span className="text-muted-foreground">{text || "-"}</span>;
 
-/** Halaman manajemen wilayah: tab RW / RT, pencarian client-side, CRUD lewat modal. */
+/** Halaman manajemen wilayah: tab RW / RT, pencarian, pagination, pilih & hapus massal client-side, CRUD lewat modal. */
 export function RegionListView() {
   const data = useRegions();
   const [tab, setTab] = useState<Tab>("rw");
   const [query, setQuery] = useState("");
   const [rwFilter, setRwFilter] = useState("ALL");
+  const [page, setPage] = useState(1);
+  const selection = useSelection();
 
   // undefined = tertutup, null = mode tambah, objek = mode edit
   const [rwForm, setRwForm] = useState<Rw | null | undefined>(undefined);
@@ -49,18 +54,75 @@ export function RegionListView() {
       (!q || `${formatRt(rt.nomor)} ${rt.nama ?? ""}`.toLowerCase().includes(q)),
   );
 
-  const switchTab = (next: Tab) => {
-    setTab(next);
-    setQuery("");
-    setRwFilter("ALL");
+  const hasActiveFilter = Boolean(q) || (tab === "rt" && rwFilter !== "ALL");
+
+  const activeRows = tab === "rw" ? rwRows : rtRows;
+  const totalPages = Math.max(1, Math.ceil(activeRows.length / REGION_PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginate = <T,>(rows: T[]) =>
+    rows.slice((safePage - 1) * REGION_PAGE_SIZE, safePage * REGION_PAGE_SIZE);
+  const pageRwRows = paginate(rwRows);
+  const pageRtRows = paginate(rtRows);
+
+  const changeQuery = (value: string) => {
+    setQuery(value);
+    setPage(1);
   };
 
+  const changeRwFilter = (value: string) => {
+    setRwFilter(value);
+    setPage(1);
+  };
+
+  const resetFilters = () => {
+    setQuery("");
+    setRwFilter("ALL");
+    setPage(1);
+  };
+
+  const switchTab = (next: Tab) => {
+    setTab(next);
+    resetFilters();
+    selection.clear();
+  };
+
+  /** Refresh + buang pilihan lama (id bisa sudah hilang/berubah). */
+  const reload = (message: string) => data.refresh(message).then((ok) => ok && selection.clear());
+
   const onSaved = (fallback: string) => (message?: string) => {
-    data.refresh(message || fallback);
+    reload(message || fallback);
   };
 
   const confirmDelete = (message: string) => {
-    data.refresh(message);
+    reload(message);
+  };
+
+  const handleSelectAll = (checked: boolean) => {
+    const ids = (tab === "rw" ? pageRwRows : pageRtRows).map((r) => r.id);
+    if (checked) selection.set(ids);
+    else selection.clear();
+  };
+
+  const handleBatchDelete = () => {
+    const ids = [...selection.selected];
+    const removeOne = tab === "rw" ? regionApi.removeRw : regionApi.removeRt;
+    setDeleteTarget({
+      label: `${ids.length} ${tab.toUpperCase()} terpilih`,
+      remove: async () => {
+        const results = await Promise.all(ids.map(async (id) => ({ id, ...(await removeOne(id)) })));
+        const failed = results.filter((r) => !r.ok);
+        if (failed.length === 0) return { ok: true, message: `${ids.length} data berhasil dihapus.` };
+        // Hapus parsial: yang sudah terhapus keluar dari pilihan supaya retry tidak mengirim ulang.
+        if (failed.length < ids.length) {
+          selection.remove(results.filter((r) => r.ok).map((r) => r.id));
+          data.refresh();
+        }
+        return {
+          ok: false,
+          message: `${failed.length} dari ${ids.length} data gagal dihapus. ${failed[0].message ?? ""}`.trim(),
+        };
+      },
+    });
   };
 
   return (
@@ -118,13 +180,13 @@ export function RegionListView() {
               <Input
                 icon={<Search className="h-4 w-4" />}
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => changeQuery(e.target.value)}
                 placeholder={tab === "rw" ? "Cari kode, nama, kelurahan..." : "Cari nomor atau nama RT..."}
               />
             </div>
 
             {tab === "rt" && (
-              <Select aria-label="Filter RW" value={rwFilter} onChange={(e) => setRwFilter(e.target.value)}>
+              <Select aria-label="Filter RW" value={rwFilter} onChange={(e) => changeRwFilter(e.target.value)}>
                 <option value="ALL">Semua RW</option>
                 {data.rws.map((rw) => (
                   <option key={rw.id} value={rw.id}>
@@ -133,18 +195,34 @@ export function RegionListView() {
                 ))}
               </Select>
             )}
+
+            {hasActiveFilter && (
+              <Button size="sm" variant="ghost" onClick={resetFilters} className="justify-start lg:justify-center">
+                <RefreshCcw className="h-4 w-4" />
+                Reset filter
+              </Button>
+            )}
           </div>
           <UserFeedbackBanner banner={data.banner} onDismiss={data.dismissBanner} />
         </CardContent>
 
         <CardContent className="p-0">
+          <RegionBatchBar
+            selectedCount={selection.selected.size}
+            onBatchDelete={handleBatchDelete}
+            label={tab.toUpperCase()}
+          />
           {tab === "rw" ? (
             <RegionTable
-              rows={rwRows}
+              rows={pageRwRows}
               columns={["Kode", "Nama", "Kelurahan/Desa", "Kecamatan", "Kota/Kabupaten", "Provinsi", "Jumlah RT"]}
               loading={data.loading}
-              hasActiveFilter={Boolean(q)}
+              hasActiveFilter={hasActiveFilter}
               emptyText="Belum ada data RW."
+              selectedIds={selection.selected}
+              onSelectAll={handleSelectAll}
+              onToggleOne={selection.toggle}
+              onResetFilters={resetFilters}
               rowId={(rw) => rw.id}
               rowLabel={(rw) => `RW ${rw.kode}`}
               cells={(rw) => [
@@ -163,11 +241,15 @@ export function RegionListView() {
             />
           ) : (
             <RegionTable
-              rows={rtRows}
+              rows={pageRtRows}
               columns={["Nomor RT", "Nama", "RW", "Jumlah KK"]}
               loading={data.loading}
-              hasActiveFilter={Boolean(q) || rwFilter !== "ALL"}
+              hasActiveFilter={hasActiveFilter}
               emptyText="Belum ada data RT."
+              selectedIds={selection.selected}
+              onSelectAll={handleSelectAll}
+              onToggleOne={selection.toggle}
+              onResetFilters={resetFilters}
               rowId={(rt) => rt.id}
               rowLabel={(rt) => formatRt(rt.nomor)}
               cells={(rt) => [
@@ -183,6 +265,16 @@ export function RegionListView() {
             />
           )}
         </CardContent>
+
+        {!data.loading && (
+          <UserPagination
+            page={safePage}
+            pageSize={REGION_PAGE_SIZE}
+            totalItems={activeRows.length}
+            totalPages={totalPages}
+            onPageChange={setPage}
+          />
+        )}
       </Card>
 
       <RwFormModal

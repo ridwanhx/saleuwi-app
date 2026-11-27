@@ -1,4 +1,4 @@
-import type { ApiResult } from "@/app/pages/user/_services/user-api";
+import type { ApiResult } from "../../user/_services/user-api";
 import type { Rt, RtPayload, Rw, RwPayload } from "../_types/region";
 
 async function request<T>(url: string, init?: RequestInit): Promise<ApiResult<T>> {
