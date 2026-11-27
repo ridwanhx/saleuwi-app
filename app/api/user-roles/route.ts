@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { assignUserRole, retrieveUserRoles } from "@/services/user-role.service";
+import { assignUserRole } from "@/services/user-role/assign-user-role";
+import { retrieveUserRoles } from "@/services/user-role/retrieve-user-role";
 
 const ERROR_RESPONSE_MAP: Record<string, { status: number; message: string }> = {
   INVALID_USER_ID: { status: 400, message: "Format ID user tidak valid" },

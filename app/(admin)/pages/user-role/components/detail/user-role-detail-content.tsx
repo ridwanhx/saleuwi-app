@@ -1,4 +1,4 @@
-import { retrieveUserRoleDetail } from "@/services/user-role.service";
+import { retrieveUserRoleDetail } from "@/services/user-role/retrieve-user-role-detail";
 import { notFound } from "next/navigation";
 import { UserRoleDetailStats } from "./user-role-detail-stats";
 import { UserRoleHistoryTable } from "./user-role-history-table";

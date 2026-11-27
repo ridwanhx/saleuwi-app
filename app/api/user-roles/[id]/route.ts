@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { revokeUserRole, updateUserRole } from "@/services/user-role.service";
+import { revokeUserRole } from "@/services/user-role/revoke-user-role";
+import { updateUserRole } from "@/services/user-role/update-user-role";
 
 interface RouteContext {
   params: Promise<{ id: string }>;

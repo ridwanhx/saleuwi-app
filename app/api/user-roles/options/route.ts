@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { retrieveUserRoleOptions } from "@/services/user-role.service";
+import { retrieveUserRoleOptions } from "@/services/user-role/retrieve-user-role-options";
 
 export async function GET() {
   try {

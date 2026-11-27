@@ -1,7 +1,7 @@
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import type { retrieveUserRoleDetail } from "@/services/user-role.service";
+import type { retrieveUserRoleDetail } from "@/services/user-role/retrieve-user-role-detail";
 import {
   formatDateId,
   formatLevelScope,
