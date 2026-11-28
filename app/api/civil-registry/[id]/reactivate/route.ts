@@ -18,7 +18,7 @@ export async function POST(_req: Request, context: RouteContext) {
   } catch (error) {
     return errorResponse(
       error,
-      "POST /api/kartu-keluarga/[id]/reactivate",
+      "POST /api/civil-registry/[id]/reactivate",
       "Terjadi kesalahan saat mengaktifkan kembali Kartu Keluarga"
     );
   }

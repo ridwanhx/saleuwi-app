@@ -147,13 +147,13 @@ export const navigation: NavGroup[] = [
     label: "Modules",
     items: [
     {
-        title: "Kependudukan",
-        href: "/modules/kependudukan",
+        title: "Population",
+        href: "/pages/modules/population",
         icon: FolderOpen,
         children: [
-          { title: "Kelola Administrasi", href: "/modules/kependudukan/administrasi" },
-          { title: "Kelola Kartu Keluarga", href: "/modules/kependudukan/kartu_keluarga" },
-          { title: "Kelola Bantuan Sosial", href: "/modules/kependudukan/bantuan_sosial" },
+          { title: "Manage Administration", href: "/pages/modules/population/administration" },
+          { title: "Manage Civil Registry", href: "/pages/modules/population/civil-registry" },
+          { title: "Manage Social Assistance", href: "/pages/modules/population/social-assistance" },
         ],
       },
     {
