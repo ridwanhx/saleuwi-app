@@ -1,0 +1,54 @@
+import { StatusWarga } from "@/app/generated/prisma/enums";
+import prisma from "@/lib/prisma";
+
+export const NO_KK_REGEX = /^\d{16}$/;
+export const HAS_HTML_OR_CONTROL_REGEX = /[<>]|[\x00-\x1F\x7F]/;
+export const STATUS_WARGA_AKTIF = [StatusWarga.TETAP, StatusWarga.KONTRAK];
+
+export function hasUnsafeCharacters(value: string): boolean {
+  return HAS_HTML_OR_CONTROL_REGEX.test(value);
+}
+
+export function normalizeNoKk(raw: string): string {
+  const cleaned = raw.trim();
+  if (!NO_KK_REGEX.test(cleaned)) {
+    throw new Error("INVALID_NO_KK_FORMAT");
+  }
+  return cleaned;
+}
+
+// Teks wajib: trim, tolak karakter HTML/kontrol, tolak kosong & melebihi panjang kolom
+export function normalizeRequiredText(raw: string, max: number, errorCode: string): string {
+  const cleaned = raw.trim();
+  if (!cleaned || cleaned.length > max || hasUnsafeCharacters(cleaned)) {
+    throw new Error(errorCode);
+  }
+  return cleaned;
+}
+
+// Teks opsional: kosong -> null
+export function normalizeOptionalText(
+  raw: string | null | undefined,
+  max: number,
+  errorCode: string
+): string | null {
+  return raw?.trim() ? normalizeRequiredText(raw, max, errorCode) : null;
+}
+
+export function normalizeDate(raw: Date, errorCode: string): Date {
+  if (!(raw instanceof Date) || Number.isNaN(raw.getTime())) {
+    throw new Error(errorCode);
+  }
+  return raw;
+}
+
+// KP-11: nomor KK dimasking secara default (tampil 4 digit terakhir)
+export function maskNoKk(noKk: string): string {
+  return "*".repeat(12) + noKk.slice(-4);
+}
+
+export async function assertRtExists(rtId: string) {
+  if (hasUnsafeCharacters(rtId)) throw new Error("INVALID_RT_ID");
+  const rt = await prisma.rt.findUnique({ where: { id: rtId }, select: { id: true } });
+  if (!rt) throw new Error("RT_NOT_FOUND");
+}
