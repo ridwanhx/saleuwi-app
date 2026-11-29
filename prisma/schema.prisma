@@ -110,21 +110,23 @@ enum StatusBansos {
 
 
 model User {
-  id              String     @id @default(uuid(7)) @db.Uuid
-  nik             String?    @unique @db.VarChar(20)
-  email           String?    @unique @db.VarChar(255)
-  noHp            String?    @unique @map("no_hp") @db.VarChar(16)
-  passwordHash    String?    @map("password_hash") @db.Text
-  wargaId         String?    @unique @map("warga_id") @db.Uuid
-  status          StatusUser @default(AKTIF)
-  emailVerifiedAt DateTime?  @map("email_verified_at") @db.Timestamptz
-  lastLoginAt     DateTime?  @map("last_login_at") @db.Timestamptz
-  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz
-  deletedAt       DateTime?  @map("deleted_at") @db.Timestamptz
+  id               String     @id @default(uuid(7)) @db.Uuid
+  nik              String?    @unique @db.VarChar(20)
+  email            String?    @unique @db.VarChar(255)
+  noHp             String?    @unique @map("no_hp") @db.VarChar(16)
+  passwordHash     String?    @map("password_hash") @db.Text
+  wargaId          String?    @unique @map("warga_id") @db.Uuid
+  status           StatusUser @default(AKTIF)
+  emailVerifiedAt  DateTime?  @map("email_verified_at") @db.Timestamptz
+  lastLoginAt      DateTime?  @map("last_login_at") @db.Timestamptz
+  failedLoginCount Int        @default(0) @map("failed_login_count")
+  lockedUntil      DateTime?  @map("locked_until") @db.Timestamptz
+  createdAt        DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime   @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt        DateTime?  @map("deleted_at") @db.Timestamptz
 
-  userRoles      UserRole[]
-  berkasDiunggah Berkas[]
+  userRoles          UserRole[]
+  berkasDiunggah     Berkas[]
   catatanStatusWarga WargaStatusHistory[]
 
   warga Warga? @relation(fields: [wargaId], references: [id], onDelete: SetNull)

@@ -151,8 +151,9 @@ export const navigation: NavGroup[] = [
         href: "/pages/modules/population",
         icon: FolderOpen,
         children: [
-          { title: "Manage Administration", href: "/pages/modules/population/administration" },
           { title: "Manage Civil Registry", href: "/pages/modules/population/civil-registry" },
+          { title: "Manage Resident", href: "/pages/modules/population/resident" },
+          { title: "Manage Administration", href: "/pages/modules/population/administration" },
           { title: "Manage Social Assistance", href: "/pages/modules/population/social-assistance" },
         ],
       },

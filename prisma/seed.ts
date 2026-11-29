@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { LevelScope, PrismaClient } from "@/app/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { AGAMA_SEED, PEKERJAAN_SEED, PENDIDIKAN_SEED } from "./seed-data/referensi";
 
 const adapter = new PrismaPg({
   connectionString: process.env.DATABASE_URL!,
@@ -64,6 +65,32 @@ async function seedRoles() {
   }
 }
 
+async function seedReferensi() {
+  for (const agama of AGAMA_SEED) {
+    await prisma.refAgama.upsert({
+      where: { kode: agama.kode },
+      update: { nama: agama.nama },
+      create: agama,
+    });
+  }
+
+  for (const pendidikan of PENDIDIKAN_SEED) {
+    await prisma.refPendidikan.upsert({
+      where: { kode: pendidikan.kode },
+      update: { nama: pendidikan.nama, urutan: pendidikan.urutan },
+      create: pendidikan,
+    });
+  }
+
+  for (const pekerjaan of PEKERJAAN_SEED) {
+    await prisma.refPekerjaan.upsert({
+      where: { kode: pekerjaan.kode },
+      update: { nama: pekerjaan.nama },
+      create: pekerjaan,
+    });
+  }
+}
+
 async function seedWilayah() {
   const rw = await prisma.rw.upsert({
     where: { kode: RW_SEED.kode },
@@ -101,8 +128,11 @@ async function seedWilayah() {
 
 async function main() {
   await seedRoles();
+  await seedReferensi();
   const rw = await seedWilayah();
-  console.log(`Seed selesai: 5 role & wilayah ${rw.kode} (RT 01 - RT 03).`);
+  console.log(
+    `Seed selesai: 5 role, referensi (${AGAMA_SEED.length} agama, ${PENDIDIKAN_SEED.length} pendidikan, ${PEKERJAAN_SEED.length} pekerjaan) & wilayah ${rw.kode} (RT 01 - RT 03).`,
+  );
 }
 
 main()
