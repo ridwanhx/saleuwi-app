@@ -1,4 +1,6 @@
-// Titik integrasi sesi: kembalikan ID user yang sedang login (dicatat sebagai pencatat riwayat status warga).
+import { requireSessionUser } from "@/lib/session";
+
+// ID user yang sedang login, dicatat sebagai pencatat riwayat status warga.
 export async function getActorId(): Promise<string> {
-  throw new Error("UNAUTHENTICATED");
+  return (await requireSessionUser()).id;
 }

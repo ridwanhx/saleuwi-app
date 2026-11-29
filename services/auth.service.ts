@@ -154,6 +154,48 @@ export async function registerUser(payload: {
   );
 }
 
+// User + role yang sedang berlaku (isAktif & dalam rentang tanggal), dipakai login dan sesi
+function findAuthUser(where: Prisma.UserWhereInput) {
+  const today = todayJakarta();
+  return prisma.user.findFirst({
+    where,
+    select: {
+      ...AUTH_USER_SELECT,
+      passwordHash: true,
+      lockedUntil: true,
+      userRoles: {
+        where: {
+          isAktif: true,
+          berlakuMulai: { lte: today },
+          OR: [{ berlakuSampai: null }, { berlakuSampai: { gte: today } }],
+        },
+        select: { rwId: true, rtId: true, role: { select: { kode: true, nama: true, levelScope: true } } },
+      },
+    },
+  });
+}
+
+type AuthUserRow = NonNullable<Awaited<ReturnType<typeof findAuthUser>>>;
+
+// Bentuk publik: tanpa passwordHash / lockedUntil
+function toAuthUser(user: AuthUserRow) {
+  return {
+    id: user.id,
+    nik: user.nik,
+    email: user.email,
+    noHp: user.noHp,
+    wargaId: user.wargaId,
+    status: user.status,
+    roles: user.userRoles.map((ur) => ({
+      kode: ur.role.kode,
+      nama: ur.role.nama,
+      levelScope: ur.role.levelScope,
+      rwId: ur.rwId,
+      rtId: ur.rtId,
+    })),
+  };
+}
+
 async function registerFailedLogin(userId: string) {
   const { failedLoginCount } = await prisma.user.update({
     where: { id: userId },
@@ -182,25 +224,9 @@ export async function authenticateUser(payload: { identifier: string; password: 
     throw new Error("INVALID_CREDENTIALS");
   }
 
-  const today = todayJakarta();
-  const user = await prisma.user.findFirst({
-    where: {
-      deletedAt: null,
-      OR: [{ nik: identifier }, { noHp: identifier }, { email: { equals: identifier, mode: "insensitive" } }],
-    },
-    select: {
-      ...AUTH_USER_SELECT,
-      passwordHash: true,
-      lockedUntil: true,
-      userRoles: {
-        where: {
-          isAktif: true,
-          berlakuMulai: { lte: today },
-          OR: [{ berlakuSampai: null }, { berlakuSampai: { gte: today } }],
-        },
-        select: { rwId: true, rtId: true, role: { select: { kode: true, nama: true, levelScope: true } } },
-      },
-    },
+  const user = await findAuthUser({
+    deletedAt: null,
+    OR: [{ nik: identifier }, { noHp: identifier }, { email: { equals: identifier, mode: "insensitive" } }],
   });
 
   const now = new Date();
@@ -222,19 +248,15 @@ export async function authenticateUser(payload: { identifier: string; password: 
     data: { lastLoginAt: now, failedLoginCount: 0, lockedUntil: null },
   });
 
-  return {
-    id: user.id,
-    nik: user.nik,
-    email: user.email,
-    noHp: user.noHp,
-    wargaId: user.wargaId,
-    status: user.status,
-    roles: user.userRoles.map((ur) => ({
-      kode: ur.role.kode,
-      nama: ur.role.nama,
-      levelScope: ur.role.levelScope,
-      rwId: ur.rwId,
-      rtId: ur.rtId,
-    })),
-  };
+  return toAuthUser(user);
+}
+
+// Dipakai untuk memvalidasi sesi di setiap request: status & role dibaca ulang dari database,
+// jadi akun yang dinonaktifkan / role yang dicabut langsung berlaku tanpa menunggu sesi habis.
+export async function retrieveSessionUser(id: string) {
+  const userId = id.trim();
+  if (!userId) return null;
+
+  const user = await findAuthUser({ id: userId, deletedAt: null });
+  return user && user.status === StatusUser.AKTIF ? toAuthUser(user) : null;
 }
