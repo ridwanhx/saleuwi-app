@@ -1,7 +1,6 @@
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { RegisterForm } from "../_components/register-form";
 
 export const metadata: Metadata = {
   title: "Register",
@@ -11,28 +10,24 @@ export default function SplitRegisterPage() {
   return (
     <div className="grid w-full self-stretch lg:grid-cols-2">
       <div className="hidden lg:flex flex-col items-center justify-center bg-primary p-8 text-primary-foreground">
-        <h2 className="text-3xl font-bold">Get Started</h2>
+        <h2 className="text-3xl font-bold">Mulai Sekarang</h2>
         <p className="mt-2 max-w-sm text-center text-primary-foreground/80">
-          Create your account and start building amazing projects today.
+          Aktifkan akun Anda dengan NIK dan tanggal lahir yang tercatat pada data warga.
         </p>
       </div>
       <div className="flex items-center justify-center p-8">
         <div className="w-full max-w-sm space-y-6">
           <div>
-            <h1 className="text-2xl font-bold">Create Account</h1>
-            <p className="mt-1 text-sm text-muted-foreground">Fill in your details to sign up</p>
+            <h1 className="text-2xl font-bold">Buat Akun</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Gunakan NIK dan tanggal lahir sesuai data warga
+            </p>
           </div>
-          <div className="space-y-4">
-            <Input label="Full Name" placeholder="John Doe" />
-            <Input label="Email" type="email" placeholder="you@example.com" />
-            <Input label="Password" type="password" placeholder="••••••••" />
-            <Input label="Confirm Password" type="password" placeholder="••••••••" />
-            <Button className="w-full">Create Account</Button>
-          </div>
+          <RegisterForm />
           <p className="text-sm text-muted-foreground">
-            Already have an account?{" "}
+            Sudah punya akun?{" "}
             <Link href="/auth/login" className="text-primary hover:underline">
-              Sign In
+              Masuk
             </Link>
           </p>
         </div>

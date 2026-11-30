@@ -1,27 +1,18 @@
 import { cookies } from "next/headers";
-import { jwtVerify, SignJWT } from "jose";
 import { retrieveSessionUser } from "@/services/auth.service";
+import {
+  SESSION_COOKIE,
+  SESSION_DAYS,
+  signSessionToken,
+  verifySessionToken,
+} from "./session-token";
 
-export const SESSION_COOKIE = "session";
-const SESSION_DAYS = 7;
-
-// Kunci penandatangan sesi: isi AUTH_SECRET di .env (min. 32 karakter), mis. `openssl rand -base64 32`.
-// Dipanggil di luar try/catch verifikasi agar salah konfigurasi tidak menyamar menjadi "belum login".
-function secret(): Uint8Array {
-  const value = process.env.AUTH_SECRET ?? "";
-  if (value.length < 32) throw new Error("AUTH_SECRET_INVALID");
-  return new TextEncoder().encode(value);
-}
+export { SESSION_COOKIE };
 
 // Sesi = cookie httpOnly berisi token bertanda tangan yang hanya memuat ID user.
 // Status & role TIDAK disimpan di token: dibaca ulang dari database di setiap request (getSessionUser).
 export async function createSession(userId: string) {
-  const token = await new SignJWT({})
-    .setProtectedHeader({ alg: "HS256" })
-    .setSubject(userId)
-    .setIssuedAt()
-    .setExpirationTime(`${SESSION_DAYS}d`)
-    .sign(secret());
+  const token = await signSessionToken(userId);
 
   (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true,
@@ -38,15 +29,7 @@ export async function destroySession() {
 
 async function getSessionUserId(): Promise<string | null> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
-  if (!token) return null;
-
-  const key = secret();
-  try {
-    const { payload } = await jwtVerify(token, key, { algorithms: ["HS256"] });
-    return payload.sub ?? null;
-  } catch {
-    return null; // token rusak, kedaluwarsa, atau ditandatangani kunci lain
-  }
+  return token ? await verifySessionToken(token) : null;
 }
 
 /** User yang sedang login (aktif, belum dihapus) beserta role-nya, atau null. */

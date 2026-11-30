@@ -2,6 +2,7 @@ import "dotenv/config";
 import { LevelScope, PrismaClient } from "@/app/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { AGAMA_SEED, PEKERJAAN_SEED, PENDIDIKAN_SEED } from "./seed-data/referensi";
+import { seedAdmin } from "./seed-admin";
 
 const adapter = new PrismaPg({
   connectionString: process.env.DATABASE_URL!,
@@ -130,9 +131,14 @@ async function main() {
   await seedRoles();
   await seedReferensi();
   const rw = await seedWilayah();
+  const adminEmail = await seedAdmin(prisma, rw.id);
+
   console.log(
     `Seed selesai: 5 role, referensi (${AGAMA_SEED.length} agama, ${PENDIDIKAN_SEED.length} pendidikan, ${PEKERJAAN_SEED.length} pekerjaan) & wilayah ${rw.kode} (RT 01 - RT 03).`,
   );
+  if (adminEmail) {
+    console.log(`Admin RW aktif: ${adminEmail} (${rw.kode})`);
+  }
 }
 
 main()

@@ -163,6 +163,7 @@ function findAuthUser(where: Prisma.UserWhereInput) {
       ...AUTH_USER_SELECT,
       passwordHash: true,
       lockedUntil: true,
+      warga: { select: { namaLengkap: true } }, // nama tampilan; akun pengurus tanpa data warga -> null
       userRoles: {
         where: {
           isAktif: true,
@@ -181,6 +182,7 @@ type AuthUserRow = NonNullable<Awaited<ReturnType<typeof findAuthUser>>>;
 function toAuthUser(user: AuthUserRow) {
   return {
     id: user.id,
+    nama: user.warga?.namaLengkap ?? null,
     nik: user.nik,
     email: user.email,
     noHp: user.noHp,
@@ -232,7 +234,6 @@ export async function authenticateUser(payload: { identifier: string; password: 
   const now = new Date();
   if (user?.lockedUntil && user.lockedUntil > now) throw new Error("TOO_MANY_ATTEMPTS");
 
-  // compare selalu dijalankan (ke hash palsu bila akun tidak ada) agar waktu respons seragam
   const passwordMatches = await compare(payload.password, user?.passwordHash ?? DUMMY_HASH);
   if (!user || !user.passwordHash || !passwordMatches) {
     if (user) await registerFailedLogin(user.id);
@@ -251,8 +252,6 @@ export async function authenticateUser(payload: { identifier: string; password: 
   return toAuthUser(user);
 }
 
-// Dipakai untuk memvalidasi sesi di setiap request: status & role dibaca ulang dari database,
-// jadi akun yang dinonaktifkan / role yang dicabut langsung berlaku tanpa menunggu sesi habis.
 export async function retrieveSessionUser(id: string) {
   const userId = id.trim();
   if (!userId) return null;

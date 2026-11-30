@@ -56,6 +56,6 @@ export const KEWARGANEGARAAN_OPTIONS = [
 export const RESIDENT_PAGE_SIZE = 10;
 
 export const RESIDENT_ROUTES = {
-  list: "/pages/resident",
-  detail: (id: string) => `/pages/resident/detail/${id}`,
+  list: "/pages/modules/population/resident",
+  detail: (id: string) => `/pages/modules/population/resident/detail/${id}`,
 } as const;
