@@ -1,4 +1,4 @@
-import type { retrieveWargaById } from "@/services/resident.service";
+import type { retrieveWargaById } from "@/services/resident/retrieve-warga-by-id";
 
 export type ResidentDetail = Awaited<ReturnType<typeof retrieveWargaById>>;
 

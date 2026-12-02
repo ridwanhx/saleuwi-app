@@ -1,4 +1,4 @@
-import { retrieveWargaById } from "@/services/resident.service";
+import { retrieveWargaById } from "@/services/resident/retrieve-warga-by-id";
 import { notFound } from "next/navigation";
 import type { ResidentDetail } from "../../_types/resident-detail";
 import { mapResidentDetail } from "../../_utils/resident-detail-mapper";

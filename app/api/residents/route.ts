@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { StatusWarga } from "@/app/generated/prisma/client";
-import { createWarga, retrieveWarga } from "@/services/resident.service";
+import { createWarga } from "@/services/resident/create-warga";
+import { retrieveWarga } from "@/services/resident/retrieve-warga";
 import { getActorId } from "./_lib/actor";
 import { errorResponse } from "./_lib/errors";
 import { oneOf, parseCreateProfile } from "./_lib/parse";

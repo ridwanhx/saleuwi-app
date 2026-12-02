@@ -5,7 +5,7 @@ import {
   Kewarganegaraan,
   StatusPerkawinan,
 } from "@/app/generated/prisma/client";
-import type { WargaProfile } from "@/services/resident.service";
+import type { WargaProfile } from "@/services/resident/_lib";
 
 type Body = Record<string, unknown>;
 

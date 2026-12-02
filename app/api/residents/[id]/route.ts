@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { retrieveWargaById, updateWarga } from "@/services/resident.service";
+import { retrieveWargaById } from "@/services/resident/retrieve-warga-by-id";
+import { updateWarga } from "@/services/resident/update-warga";
 import { errorResponse } from "../_lib/errors";
 import { parseProfile } from "../_lib/parse";
 

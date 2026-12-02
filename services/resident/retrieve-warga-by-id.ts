@@ -31,7 +31,25 @@ export async function retrieveWargaById(id: string, options?: { maskNik?: boolea
       agama: { select: { id: true, nama: true } },
       pendidikan: { select: { id: true, nama: true } },
       pekerjaan: { select: { id: true, nama: true } },
-      kartuKeluarga: { select: { id: true, rtId: true, status: true } },
+      kartuKeluarga: {
+        select: {
+          id: true,
+          noKk: true,
+          rtId: true,
+          status: true,
+          rt: {
+            select: {
+              nomor: true,
+              rw: {
+                select: {
+                  kode: true,
+                  nama: true,
+                },
+              },
+            },
+          },
+        },
+      },
       riwayatStatus: {
         select: {
           id: true,
