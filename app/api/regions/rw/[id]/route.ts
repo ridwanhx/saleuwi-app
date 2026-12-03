@@ -1,4 +1,6 @@
-import { deleteRw, retrieveRwById, updateRw } from "@/services/region.service";
+import { deleteRw } from "@/services/region/rw/delete-rw";
+import { retrieveRwById } from "@/services/region/rw/retrieve-rw-by-id";
+import { updateRw } from "@/services/region/rw/update-rw";
 import { respond, strings, RW_FIELDS, type RouteContext } from "../../_lib";
 
 export const GET = (_req: Request, { params }: RouteContext) =>

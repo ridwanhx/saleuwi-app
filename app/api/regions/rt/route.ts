@@ -1,4 +1,5 @@
-import { createRt, retrieveRts } from "@/services/region.service";
+import { createRt } from "@/services/region/rt/create-rt";
+import { retrieveRts } from "@/services/region/rt/retrieve-rt";
 import { parseNomor, respond } from "../_lib";
 
 export const GET = (req: Request) =>

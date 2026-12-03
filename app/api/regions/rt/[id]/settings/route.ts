@@ -1,5 +1,5 @@
 import type { Prisma } from "@/app/generated/prisma/client";
-import { upsertRtSetting } from "@/services/region.service";
+import { upsertRtSetting } from "@/services/region/rt/upsert-rt-setting";
 import { respond, type RouteContext } from "../../../_lib";
 
 export const PUT = (req: Request, { params }: RouteContext) =>

@@ -1,4 +1,6 @@
-import { deleteRt, retrieveRtById, updateRt } from "@/services/region.service";
+import { deleteRt } from "@/services/region/rt/delete-rt";
+import { retrieveRtById } from "@/services/region/rt/retrieve-rt-by-id";
+import { updateRt } from "@/services/region/rt/update-rt";
 import { parseNomor, respond, type RouteContext } from "../../_lib";
 
 export const GET = (_req: Request, { params }: RouteContext) =>

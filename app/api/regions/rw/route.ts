@@ -1,4 +1,5 @@
-import { createRw, retrieveRws } from "@/services/region.service";
+import { createRw } from "@/services/region/rw/create-rw";
+import { retrieveRws } from "@/services/region/rw/retrieve-rw";
 import { respond, strings, RW_FIELDS } from "../_lib";
 
 export const GET = () =>
