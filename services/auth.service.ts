@@ -163,7 +163,7 @@ function findAuthUser(where: Prisma.UserWhereInput) {
       ...AUTH_USER_SELECT,
       passwordHash: true,
       lockedUntil: true,
-      warga: { select: { namaLengkap: true } }, // nama tampilan; akun pengurus tanpa data warga -> null
+      warga: { select: { namaLengkap: true, kkId: true } },
       userRoles: {
         where: {
           isAktif: true,
@@ -187,6 +187,7 @@ function toAuthUser(user: AuthUserRow) {
     email: user.email,
     noHp: user.noHp,
     wargaId: user.wargaId,
+    kkId: user.warga?.kkId ?? null,
     status: user.status,
     roles: user.userRoles.map((ur) => ({
       kode: ur.role.kode,

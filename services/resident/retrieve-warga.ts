@@ -4,27 +4,56 @@ import { maskNik, NIK_REGEX } from "./_lib";
 import { decryptNik, hashNik } from "@/lib/nik-crypto";
 import prisma from "@/lib/prisma";
 
-export async function retrieveWarga(options?: {
-  rtId?: string;
-  kkId?: string;
-  status?: StatusWarga;
-  search?: string; // nama, NIK (16 digit, exact), atau no. KK
-  page?: number;
-  pageSize?: number;
-  maskNik?: boolean; // default true
-}) {
-  const page = Math.max(1, Math.floor(options?.page ?? 1));
-  const pageSize = Math.min(100, Math.max(1, Math.floor(options?.pageSize ?? 20)));
-  const search = options?.search?.trim();
-  const shouldMask = options?.maskNik ?? true;
+type ScopeFilter = {
+  rwIds: string[];
+  rtIds: string[];
+  kkId: string | null;
+};
+
+export async function retrieveWarga(
+  params: {
+    rtId?: string;
+    kkId?: string;
+    status?: StatusWarga;
+    search?: string;
+    page?: number;
+    pageSize?: number;
+    maskNik?: boolean;
+    scope?: ScopeFilter;
+  }) {
+  const page = Math.max(1, Math.floor(params?.page ?? 1));
+  const pageSize = Math.min(100, Math.max(1, Math.floor(params?.pageSize ?? 20)));
+  const search = params?.search?.trim();
+  const shouldMask = params?.maskNik ?? true;
+
+  const scopeOr: Prisma.WargaWhereInput[] = [];
+  if (params.scope) {
+    if (params.scope.rwIds.length > 0) {
+      scopeOr.push({ kartuKeluarga: { rt: { rwId: { in: params.scope.rwIds } } } });
+    }
+    if (params.scope.rtIds.length > 0) {
+      scopeOr.push({ kartuKeluarga: { rtId: { in: params.scope.rtIds } } });
+    }
+    if (params.scope.kkId) {
+      scopeOr.push({ kkId: params.scope.kkId });
+    }
+  }
+
+  // Jika scope diberikan tapi tidak ada satu pun wilayah/KK yang cocok, paksa hasil kosong
+const scopeWhere: Prisma.WargaWhereInput = params.scope
+  ? scopeOr.length > 0
+    ? { OR: scopeOr }
+    : { id: "__none__" }
+  : {};
 
   const where: Prisma.WargaWhereInput = {
-    ...(options?.rtId ? { kartuKeluarga: { rtId: options.rtId } } : {}),
-    ...(options?.kkId ? { kkId: options.kkId } : {}),
-    ...(options?.status ? { status: options.status } : {}),
+    ...(params?.rtId ? { kartuKeluarga: { rtId: params.rtId } } : {}),
+    ...(params?.kkId ? { kkId: params.kkId } : {}),
+    ...(params?.status ? { status: params.status } : {}),
     ...(search
       ? {
-          OR: [
+          AND: [
+            scopeWhere,
             { namaLengkap: { contains: search, mode: "insensitive" } },
             { kartuKeluarga: { noKk: { contains: search } } },
             // NIK terenkripsi: dicari lewat hash, jadi hanya exact match

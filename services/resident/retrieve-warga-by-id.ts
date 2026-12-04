@@ -40,6 +40,7 @@ export async function retrieveWargaById(id: string, options?: { maskNik?: boolea
           rt: {
             select: {
               nomor: true,
+              rwId: true,
               rw: {
                 select: {
                   kode: true,

@@ -47,6 +47,21 @@ const ERRORS: Record<string, [string, number]> = {
 };
 
 export function errorResponse(error: unknown, label: string, fallback: string) {
+  if (error instanceof Error) {
+    if (error.message === "UNAUTHENTICATED") {
+      return NextResponse.json(
+        { status: false, message: "Silakan login terlebih dahulu" },
+        { status: 401 }
+      );
+    }
+    if (error.message === "FORBIDDEN") {
+      return NextResponse.json(
+        { status: false, message: "Anda tidak memiliki izin untuk mengakses resource ini" },
+        { status: 403 }
+      );
+    }
+  }
+  
   if (error instanceof SyntaxError) {
     return NextResponse.json(
       { status: false, message: "Body request bukan JSON yang valid" },

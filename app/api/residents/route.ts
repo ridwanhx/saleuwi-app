@@ -2,12 +2,17 @@ import { NextResponse } from "next/server";
 import { StatusWarga } from "@/app/generated/prisma/client";
 import { createWarga } from "@/services/resident/create-warga";
 import { retrieveWarga } from "@/services/resident/retrieve-warga";
-import { getActorId } from "./_lib/actor";
 import { errorResponse } from "./_lib/errors";
 import { oneOf, parseCreateProfile } from "./_lib/parse";
+import { getScopeFilters, requirePermission } from "@/lib/authorize";
+import prisma from "@/lib/prisma";
 
 export async function GET(req: Request) {
   try {
+    // RBAC Permission
+    const { user, matchedRoles } = await requirePermission("residents:read");
+    const scope = getScopeFilters(user, matchedRoles);
+
     const { searchParams } = new URL(req.url);
 
     const statusParam = searchParams.get("status");
@@ -25,6 +30,7 @@ export async function GET(req: Request) {
       search: searchParams.get("search") || undefined,
       page: Number(searchParams.get("page")) || undefined,
       pageSize: Number(searchParams.get("pageSize")) || undefined,
+      scope,
     });
 
     return NextResponse.json(
@@ -43,16 +49,37 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    const dicatatOleh = await getActorId();
+    // RBAC PERMISSION
+    await requirePermission("residents:create");
+
     const body = await req.json();
+    const kkId = String(body.kkId ?? "").trim();
+
+    const kk = kkId
+      ? await prisma.kartuKeluarga.findUnique({
+        where: { id: kkId },
+        select: { rtId: true, rt: { select: { rwId: true } } },
+      }) : null;
+    
+    if (!kk) {
+      return NextResponse.json(
+        { status: false, message: "Kartu Keluarga tidak ditemukan" },
+        { status: 404 },
+      );
+    }
+
+    const { user } = await requirePermission("residents:create", {
+      rtId: kk.rtId,
+      rwId: kk.rt.rwId,
+    });
 
     const created = await createWarga({
       ...parseCreateProfile(body),
-      kkId: String(body.kkId ?? ""),
+      kkId,
       nik: String(body.nik ?? ""),
       status: oneOf(StatusWarga, body.status, "INVALID_STATUS"),
       statusSejak: new Date(body.statusSejak),
-      dicatatOleh,
+      dicatatOleh: user.id,
     });
 
     return NextResponse.json(
