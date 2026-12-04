@@ -1,4 +1,4 @@
-import { retrieveUserById } from "@/services/user.service";
+import { retrieveUserById } from "@/services/user/retrieve-user-by-id";
 import { notFound } from "next/navigation";
 import type { UserDetail } from "../../_types/user-detail";
 import { mapUserDetail } from "../../_utils/user-detail-mapper";

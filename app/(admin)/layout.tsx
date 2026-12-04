@@ -6,7 +6,6 @@ import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
 import { Sidebar } from "@/components/layout/sidebar";
 import { getSessionUser } from "@/lib/session";
-import { StoreProvider } from "@/store/store-provider";
 
 async function AuthGuard({ children }: { children: React.ReactNode }) {
   await connection();
@@ -29,10 +28,8 @@ async function AuthGuard({ children }: { children: React.ReactNode }) {
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
-    <StoreProvider>
-      <Suspense fallback={<AdminLayoutSkeleton />}>
-        <AuthGuard>{children}</AuthGuard>
-      </Suspense>
-    </StoreProvider>
+    <Suspense fallback={<AdminLayoutSkeleton />}>
+      <AuthGuard>{children}</AuthGuard>
+    </Suspense>
   );
 }
