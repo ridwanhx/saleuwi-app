@@ -105,7 +105,6 @@ async function assertKkAktif(kkId: string) {
   if (kk.status !== StatusKk.AKTIF) throw new Error("KK_NOT_ACTIVE");
 }
 
-// ponytail: cek-lalu-tulis, bukan atomik. Bila 2 sekretaris input bersamaan, tambahkan partial unique index (migrasi SQL kustom).
 async function assertNoActiveHead(kkId: string, exceptId?: string) {
   const n = await prisma.warga.count({
     where: {
