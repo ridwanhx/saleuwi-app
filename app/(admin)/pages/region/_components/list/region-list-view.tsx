@@ -28,7 +28,7 @@ type Tab = (typeof REGION_TABS)[number]["id"];
 const muted = (text: string) => <span className="text-muted-foreground">{text || "-"}</span>;
 
 /** Halaman manajemen wilayah: tab RW / RT, pencarian, pagination, pilih & hapus massal client-side, CRUD lewat modal. */
-export function RegionListView() {
+export function RegionListView({ canManage = false }: { canManage?: boolean }) {
   const data = useRegions();
   const [tab, setTab] = useState<Tab>("rw");
   const [query, setQuery] = useState("");
@@ -133,18 +133,24 @@ export function RegionListView() {
           description="Kelola data RW dan RT sebagai dasar lingkup akses dan data warga."
         />
         <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={() => data.refresh("Data wilayah berhasil diperbarui.")} disabled={data.loading}>
+          <Button
+            variant="outline"
+            onClick={() => data.refresh("Data wilayah berhasil diperbarui.")}
+            disabled={data.loading}
+          >
             <RefreshCcw className={cn("h-4 w-4", data.loading && "animate-spin")} />
             Refresh
           </Button>
-          <Button
-            onClick={() => (tab === "rw" ? setRwForm(null) : setRtForm(null))}
-            disabled={tab === "rt" && data.rws.length === 0}
-            title={tab === "rt" && data.rws.length === 0 ? "Tambahkan RW terlebih dahulu" : undefined}
-          >
-            <Plus className="h-4 w-4" />
-            Tambah {tab.toUpperCase()}
-          </Button>
+          {canManage && (
+            <Button
+              onClick={() => (tab === "rw" ? setRwForm(null) : setRtForm(null))}
+              disabled={tab === "rt" && data.rws.length === 0}
+              title={tab === "rt" && data.rws.length === 0 ? "Tambahkan RW terlebih dahulu" : undefined}
+            >
+              <Plus className="h-4 w-4" />
+              Tambah {tab.toUpperCase()}
+            </Button>
+          )}
         </div>
       </div>
 
@@ -207,11 +213,13 @@ export function RegionListView() {
         </CardContent>
 
         <CardContent className="p-0">
-          <RegionBatchBar
-            selectedCount={selection.selected.size}
-            onBatchDelete={handleBatchDelete}
-            label={tab.toUpperCase()}
-          />
+          {canManage && (
+            <RegionBatchBar
+              selectedCount={selection.selected.size}
+              onBatchDelete={handleBatchDelete}
+              label={tab.toUpperCase()}
+            />
+          )}
           {tab === "rw" ? (
             <RegionTable
               rows={pageRwRows}
@@ -220,6 +228,7 @@ export function RegionListView() {
               hasActiveFilter={hasActiveFilter}
               emptyText="Belum ada data RW."
               selectedIds={selection.selected}
+              canManage={canManage}
               onSelectAll={handleSelectAll}
               onToggleOne={selection.toggle}
               onResetFilters={resetFilters}
@@ -234,9 +243,15 @@ export function RegionListView() {
                 rw.provinsi,
                 rw._count?.rt ?? 0,
               ]}
-              onEdit={setRwForm}
-              onDelete={(rw) =>
-                setDeleteTarget({ label: `RW ${rw.kode} – ${rw.nama}`, remove: () => regionApi.removeRw(rw.id) })
+              onEdit={canManage ? setRwForm : undefined}
+              onDelete={
+                canManage
+                  ? (rw) =>
+                      setDeleteTarget({
+                        label: `RW ${rw.kode} – ${rw.nama}`,
+                        remove: () => regionApi.removeRw(rw.id),
+                      })
+                  : undefined
               }
             />
           ) : (
@@ -247,6 +262,7 @@ export function RegionListView() {
               hasActiveFilter={hasActiveFilter}
               emptyText="Belum ada data RT."
               selectedIds={selection.selected}
+              canManage={canManage}
               onSelectAll={handleSelectAll}
               onToggleOne={selection.toggle}
               onResetFilters={resetFilters}
@@ -258,9 +274,15 @@ export function RegionListView() {
                 rt.rw ? `RW ${rt.rw.kode}` : muted(""),
                 rt._count?.kartuKeluarga ?? 0,
               ]}
-              onEdit={setRtForm}
-              onDelete={(rt) =>
-                setDeleteTarget({ label: formatRt(rt.nomor), remove: () => regionApi.removeRt(rt.id) })
+              onEdit={canManage ? setRtForm : undefined}
+              onDelete={
+                canManage
+                  ? (rt) =>
+                      setDeleteTarget({
+                        label: formatRt(rt.nomor),
+                        remove: () => regionApi.removeRt(rt.id),
+                      })
+                  : undefined
               }
             />
           )}
@@ -277,25 +299,29 @@ export function RegionListView() {
         )}
       </Card>
 
-      <RwFormModal
-        open={rwForm !== undefined}
-        rw={rwForm ?? null}
-        onClose={() => setRwForm(undefined)}
-        onSuccess={onSaved("Data RW berhasil disimpan.")}
-      />
-      <RtFormModal
-        open={rtForm !== undefined}
-        rt={rtForm ?? null}
-        rws={data.rws}
-        defaultRwId={rwFilter === "ALL" ? undefined : rwFilter}
-        onClose={() => setRtForm(undefined)}
-        onSuccess={onSaved("Data RT berhasil disimpan.")}
-      />
-      <DeleteRegionModal
-        target={deleteTarget}
-        onClose={() => setDeleteTarget(null)}
-        onSuccess={confirmDelete}
-      />
+      {canManage && (
+        <>
+          <RwFormModal
+            open={rwForm !== undefined}
+            rw={rwForm ?? null}
+            onClose={() => setRwForm(undefined)}
+            onSuccess={onSaved("Data RW berhasil disimpan.")}
+          />
+          <RtFormModal
+            open={rtForm !== undefined}
+            rt={rtForm ?? null}
+            rws={data.rws}
+            defaultRwId={rwFilter === "ALL" ? undefined : rwFilter}
+            onClose={() => setRtForm(undefined)}
+            onSuccess={onSaved("Data RT berhasil disimpan.")}
+          />
+          <DeleteRegionModal
+            target={deleteTarget}
+            onClose={() => setDeleteTarget(null)}
+            onSuccess={confirmDelete}
+          />
+        </>
+      )}
     </div>
   );
 }

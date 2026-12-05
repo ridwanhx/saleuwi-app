@@ -20,8 +20,9 @@ type Props<T> = {
   rowId: (row: T) => string;
   rowLabel: (row: T) => string;
   cells: (row: T) => ReactNode[];
-  onEdit: (row: T) => void;
-  onDelete: (row: T) => void;
+  canManage?: boolean;
+  onEdit?: (row: T) => void;
+  onDelete?: (row: T) => void;
 };
 
 /** Tabel generik untuk RW & RT: kolom data + kolom aksi edit/hapus. */
@@ -38,6 +39,7 @@ export function RegionTable<T>({
   rowId,
   rowLabel,
   cells,
+  canManage = false,
   onEdit,
   onDelete,
 }: Props<T>) {
@@ -58,27 +60,32 @@ export function RegionTable<T>({
   }
 
   const allSelected = rows.every((r) => selectedIds.has(rowId(r)));
+  const showActions = Boolean(canManage && (onEdit || onDelete));
 
   return (
     <div className="overflow-x-auto">
       <table className="data-table w-full text-sm">
         <thead>
           <tr className="border-b border-border bg-muted/50">
-            <th className="w-10 px-4 py-3">
-              <input
-                type="checkbox"
-                className="h-4 w-4 accent-primary"
-                checked={allSelected}
-                onChange={(e) => onSelectAll(e.target.checked)}
-                aria-label="Select all"
-              />
-            </th>
+            {canManage && (
+              <th className="w-10 px-4 py-3">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 accent-primary"
+                  checked={allSelected}
+                  onChange={(e) => onSelectAll(e.target.checked)}
+                  aria-label="Select all"
+                />
+              </th>
+            )}
             {columns.map((c) => (
               <th key={c} className={TH}>
                 {c}
               </th>
             ))}
-            <th className="py-3 pr-4 text-center font-medium text-muted-foreground">Aksi</th>
+            {showActions && (
+              <th className="py-3 pr-4 text-center font-medium text-muted-foreground">Aksi</th>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -90,40 +97,48 @@ export function RegionTable<T>({
                 selectedIds.has(rowId(row)) ? "bg-muted/60" : "hover:bg-muted/50",
               )}
             >
-              <td className="px-4 py-3">
-                <input
-                  type="checkbox"
-                  className="h-4 w-4 accent-primary"
-                  checked={selectedIds.has(rowId(row))}
-                  onChange={() => onToggleOne(rowId(row))}
-                  aria-label={`Select ${rowLabel(row)}`}
-                />
-              </td>
+              {canManage && (
+                <td className="px-4 py-3">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 accent-primary"
+                    checked={selectedIds.has(rowId(row))}
+                    onChange={() => onToggleOne(rowId(row))}
+                    aria-label={`Select ${rowLabel(row)}`}
+                  />
+                </td>
+              )}
               {cells(row).map((cell, i) => (
                 <td key={i} className="px-4 py-3">
                   {cell}
                 </td>
               ))}
-              <td className="px-4 py-3">
-                <div className="flex items-center justify-end gap-1">
-                  <button
-                    type="button"
-                    onClick={() => onEdit(row)}
-                    aria-label={`Edit ${rowLabel(row)}`}
-                    className={`${ACTION} hover:bg-muted hover:text-foreground`}
-                  >
-                    <Pencil className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onDelete(row)}
-                    aria-label={`Hapus ${rowLabel(row)}`}
-                    className={`${ACTION} hover:bg-destructive/10 hover:text-destructive`}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              </td>
+              {showActions && (
+                <td className="px-4 py-3">
+                  <div className="flex items-center justify-end gap-1">
+                    {onEdit && (
+                      <button
+                        type="button"
+                        onClick={() => onEdit(row)}
+                        aria-label={`Edit ${rowLabel(row)}`}
+                        className={`${ACTION} hover:bg-muted hover:text-foreground`}
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                    )}
+                    {onDelete && (
+                      <button
+                        type="button"
+                        onClick={() => onDelete(row)}
+                        aria-label={`Hapus ${rowLabel(row)}`}
+                        className={`${ACTION} hover:bg-destructive/10 hover:text-destructive`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+                </td>
+              )}
             </tr>
           ))}
         </tbody>
