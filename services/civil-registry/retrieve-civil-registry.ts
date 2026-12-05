@@ -3,38 +3,68 @@ import { StatusKk } from "@/app/generated/prisma/enums";
 import prisma from "@/lib/prisma";
 import { maskNoKk, STATUS_WARGA_AKTIF } from "./_lib";
 
+type KkScopeFilter = {
+  rwIds: string[];
+  rtIds: string[];
+  kkId: string | null;
+};
+
 export async function retrieveKartuKeluarga(options?: {
   rtId?: string;
   status?: StatusKk;
-  search?: string; // no. KK, alamat, atau nama kepala keluarga
+  search?: string;
   page?: number;
   pageSize?: number;
-  maskNoKk?: boolean; // default true
+  maskNoKk?: boolean;
+  scope?: KkScopeFilter;
 }) {
   const page = Math.max(1, Math.floor(options?.page ?? 1));
   const pageSize = Math.min(100, Math.max(1, Math.floor(options?.pageSize ?? 20)));
   const search = options?.search?.trim();
   const shouldMask = options?.maskNoKk ?? true;
 
+  const scopeOr: Prisma.KartuKeluargaWhereInput[] = [];
+  if (options?.scope) {
+    if (options.scope.rwIds.length > 0) {
+      scopeOr.push({ rt: { rwId: { in: options.scope.rwIds } } });
+    }
+    if (options.scope.rtIds.length > 0) {
+      scopeOr.push({ rtId: { in: options.scope.rtIds } });
+    }
+    if (options.scope.kkId) {
+      scopeOr.push({ id: options.scope.kkId });
+    }
+
+    // Tidak ada wilayah/KK yang diizinkan -> langsung kembalikan kosong (hindari error UUID "__none__")
+    if (scopeOr.length === 0) {
+      return { data: [], total: 0, page, pageSize };
+    }
+  }
+
   const where: Prisma.KartuKeluargaWhereInput = {
-    ...(options?.rtId ? { rtId: options.rtId } : {}),
-    ...(options?.status ? { status: options.status } : {}),
-    ...(search
-      ? {
-          OR: [
-            { noKk: { contains: search } },
-            { alamatJalan: { contains: search, mode: "insensitive" } },
+    AND: [
+      ...(scopeOr.length > 0 ? [{ OR: scopeOr }] : []),
+      ...(options?.rtId ? [{ rtId: options.rtId }] : []),
+      ...(options?.status ? [{ status: options.status }] : []),
+      ...(search
+        ? [
             {
-              warga: {
-                some: {
-                  namaLengkap: { contains: search, mode: "insensitive" },
-                  hubunganKeluarga: "KEPALA_KELUARGA",
+              OR: [
+                { noKk: { contains: search } },
+                { alamatJalan: { contains: search, mode: "insensitive" as const } },
+                {
+                  warga: {
+                    some: {
+                      namaLengkap: { contains: search, mode: "insensitive" as const },
+                      hubunganKeluarga: "KEPALA_KELUARGA" as const,
+                    },
+                  },
                 },
-              },
+              ],
             },
-          ],
-        }
-      : {}),
+          ]
+        : []),
+    ],
   };
 
   const [total, rows] = await prisma.$transaction([

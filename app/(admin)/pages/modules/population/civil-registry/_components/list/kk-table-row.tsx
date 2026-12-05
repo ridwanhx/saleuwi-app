@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { Ban, Eye, Pencil, Users } from "lucide-react";
 import Link from "next/link";
@@ -24,16 +25,18 @@ type KkTableRowProps = {
   kk: KartuKeluarga;
   selected: boolean;
   updatingStatus: boolean;
+  canManage?: boolean;
   onToggle: (id: string) => void;
-  onStatusChange: (id: string, next: KkStatus) => void;
-  onEdit: (kk: KartuKeluarga) => void;
-  onDeactivate: (kk: KartuKeluarga) => void;
+  onStatusChange?: (id: string, next: KkStatus) => void;
+  onEdit?: (kk: KartuKeluarga) => void;
+  onDeactivate?: (kk: KartuKeluarga) => void;
 };
 
 export function KkTableRow({
   kk,
   selected,
   updatingStatus,
+  canManage = false,
   onToggle,
   onStatusChange,
   onEdit,
@@ -50,15 +53,17 @@ export function KkTableRow({
         selected ? "bg-muted/60" : "hover:bg-muted/50",
       )}
     >
-      <td className="px-4 py-3">
-        <input
-          type="checkbox"
-          className="h-4 w-4 accent-primary"
-          checked={selected}
-          onChange={() => onToggle(kk.id)}
-          aria-label={`Select ${title}`}
-        />
-      </td>
+      {canManage && (
+        <td className="px-4 py-3">
+          <input
+            type="checkbox"
+            className="h-4 w-4 accent-primary"
+            checked={selected}
+            onChange={() => onToggle(kk.id)}
+            aria-label={`Select ${title}`}
+          />
+        </td>
+      )}
 
       <td className="px-4 py-3">
         <div className="flex items-center gap-3">
@@ -87,12 +92,18 @@ export function KkTableRow({
       </td>
 
       <td className="px-4 py-3">
-        <KkStatusSelect
-          status={kk.status}
-          label={`Ubah status ${title}`}
-          disabled={updatingStatus}
-          onChange={(next) => onStatusChange(kk.id, next)}
-        />
+        {canManage && onStatusChange ? (
+          <KkStatusSelect
+            status={kk.status}
+            label={`Ubah status ${title}`}
+            disabled={updatingStatus}
+            onChange={(next) => onStatusChange(kk.id, next)}
+          />
+        ) : (
+          <Badge variant={isActive ? "success" : "warning"}>
+            {isActive ? "AKTIF" : "NONAKTIF"}
+          </Badge>
+        )}
       </td>
 
       <td className="px-4 py-3">
@@ -101,24 +112,28 @@ export function KkTableRow({
             <Eye className="h-4 w-4" />
           </Link>
           {/* Service hanya mengizinkan edit & nonaktifkan untuk KK aktif. */}
-          {isActive && (
+          {canManage && isActive && (
             <>
-              <button
-                type="button"
-                onClick={() => onEdit(kk)}
-                aria-label="Edit"
-                className={ACTION_DEFAULT}
-              >
-                <Pencil className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => onDeactivate(kk)}
-                aria-label="Nonaktifkan"
-                className={ACTION_DANGER}
-              >
-                <Ban className="h-4 w-4" />
-              </button>
+              {onEdit && (
+                <button
+                  type="button"
+                  onClick={() => onEdit(kk)}
+                  aria-label="Edit"
+                  className={ACTION_DEFAULT}
+                >
+                  <Pencil className="h-4 w-4" />
+                </button>
+              )}
+              {onDeactivate && (
+                <button
+                  type="button"
+                  onClick={() => onDeactivate(kk)}
+                  aria-label="Nonaktifkan"
+                  className={ACTION_DANGER}
+                >
+                  <Ban className="h-4 w-4" />
+                </button>
+              )}
             </>
           )}
         </div>

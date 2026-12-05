@@ -19,11 +19,12 @@ type KkTableProps = {
   hasActiveFilter: boolean;
   selectedIds: Set<string>;
   updatingStatusId: string | null;
+  canManage?: boolean;
   onSelectAll: (checked: boolean) => void;
   onToggleOne: (id: string) => void;
-  onStatusChange: (id: string, next: KkStatus) => void;
-  onEditOne: (kk: KartuKeluarga) => void;
-  onDeactivateOne: (kk: KartuKeluarga) => void;
+  onStatusChange?: (id: string, next: KkStatus) => void;
+  onEditOne?: (kk: KartuKeluarga) => void;
+  onDeactivateOne?: (kk: KartuKeluarga) => void;
   onResetFilters: () => void;
 };
 
@@ -33,6 +34,7 @@ export function KkTable({
   hasActiveFilter,
   selectedIds,
   updatingStatusId,
+  canManage = false,
   onSelectAll,
   onToggleOne,
   onStatusChange,
@@ -75,15 +77,17 @@ export function KkTable({
       <table className="data-table w-full text-sm">
         <thead>
           <tr className="border-b border-border bg-muted/50">
-            <th className="w-10 px-4 py-3">
-              <input
-                type="checkbox"
-                className="h-4 w-4 accent-primary"
-                checked={allSelected}
-                onChange={(e) => onSelectAll(e.target.checked)}
-                aria-label="Select all"
-              />
-            </th>
+            {canManage && (
+              <th className="w-10 px-4 py-3">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 accent-primary"
+                  checked={allSelected}
+                  onChange={(e) => onSelectAll(e.target.checked)}
+                  aria-label="Select all"
+                />
+              </th>
+            )}
             {COLUMNS.map((column) => (
               <th key={column} className={TH}>
                 {column}
@@ -101,6 +105,7 @@ export function KkTable({
               kk={kk}
               selected={selectedIds.has(kk.id)}
               updatingStatus={updatingStatusId === kk.id}
+              canManage={canManage}
               onToggle={onToggleOne}
               onStatusChange={onStatusChange}
               onEdit={onEditOne}

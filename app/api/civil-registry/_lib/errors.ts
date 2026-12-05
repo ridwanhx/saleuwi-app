@@ -24,6 +24,8 @@ const ERRORS: Record<string, [string, number]> = {
     "Kartu Keluarga masih memiliki anggota aktif (Tetap/Kontrak). Ubah status anggota terlebih dahulu",
     409,
   ],
+  UNAUTHENTICATED: ["Sesi tidak valid, silakan login kembali", 401],
+  FORBIDDEN: ["Anda tidak memiliki izin untuk aksi ini", 403],
 };
 
 export function errorResponse(error: unknown, label: string, fallback: string) {

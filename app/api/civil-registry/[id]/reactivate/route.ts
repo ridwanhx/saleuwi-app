@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { reactivateKartuKeluarga } from "@/services/civil-registry/reactive-civil-registry";
 import { errorResponse } from "../../_lib/errors";
+import { requirePermission } from "@/lib/authorize";
+import { getKkScope } from "@/services/civil-registry/_lib";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -8,8 +10,12 @@ type RouteContext = {
 
 export async function POST(_req: Request, context: RouteContext) {
   try {
+    await requirePermission("kk:update");
     const { id } = await context.params;
-    const kk = await reactivateKartuKeluarga(id);
+    const target = await getKkScope(id);
+    await requirePermission("kk:update", target);
+
+    const kk = await reactivateKartuKeluarga(target.kkId);
 
     return NextResponse.json(
       { status: true, message: "Kartu Keluarga berhasil diaktifkan kembali", data: kk },

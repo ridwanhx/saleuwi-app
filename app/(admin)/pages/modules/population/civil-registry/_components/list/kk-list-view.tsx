@@ -23,8 +23,7 @@ import { KkPagination } from "./kk-pagination";
 import { KkStatsGrid } from "./kk-stats-grid";
 import { KkTable } from "./kk-table";
 
-/** Komposisi halaman daftar KK: state & logika ada di _hooks, tampilan di komponen anak. */
-export function KkListView() {
+export function KkListView({ canManage = false }: { canManage?: boolean }) {
   const filters = useKkFilters();
   const data = useKartuKeluarga({
     search: filters.search,
@@ -123,8 +122,9 @@ export function KkListView() {
     <div className="space-y-6">
       <KkListHeader
         loading={data.loading}
+        canManage={canManage}
         onRefresh={handleRefresh}
-        onCreate={() => setIsCreateOpen(true)}
+        onCreate={canManage ? () => setIsCreateOpen(true) : undefined}
       />
 
       <KkStatsGrid
@@ -150,21 +150,26 @@ export function KkListView() {
         </CardContent>
 
         <CardContent className="p-0">
-          <KkBatchBar
-            selectedCount={selection.selected.size}
-            onBatchDeactivate={handleBatchDeactivate}
-          />
+          {canManage && (
+            <KkBatchBar
+              selectedCount={selection.selected.size}
+              onBatchDeactivate={handleBatchDeactivate}
+            />
+          )}
           <KkTable
             items={data.items}
             loading={data.loading}
             hasActiveFilter={filters.hasActiveFilter}
             selectedIds={selection.selected}
             updatingStatusId={data.updatingStatusId}
+            canManage={canManage}
             onSelectAll={handleSelectAll}
             onToggleOne={selection.toggle}
-            onStatusChange={handleStatusChange}
-            onEditOne={setEditingKk}
-            onDeactivateOne={(kk) => setDeactivateTargets([kk])}
+            onStatusChange={canManage ? handleStatusChange : undefined}
+            onEditOne={canManage ? setEditingKk : undefined}
+            onDeactivateOne={
+              canManage ? (kk) => setDeactivateTargets([kk]) : undefined
+            }
             onResetFilters={handleResetFilters}
           />
         </CardContent>
@@ -180,29 +185,33 @@ export function KkListView() {
         )}
       </Card>
 
-      <CreateKkModal
-        open={isCreateOpen}
-        onClose={() => setIsCreateOpen(false)}
-        onSuccess={() => {
-          data.notify("success", "Kartu keluarga berhasil ditambahkan.");
-          void reloadAll();
-        }}
-      />
-      <EditKkModal
-        open={Boolean(editingKk)}
-        kk={editingKk}
-        onClose={() => setEditingKk(null)}
-        onSuccess={() => {
-          data.notify("success", "Data kartu keluarga berhasil diperbarui.");
-          void reloadAll();
-        }}
-      />
-      <DeactivateKkModal
-        open={deactivateTargets.length > 0}
-        targets={deactivateTargets}
-        onClose={() => setDeactivateTargets([])}
-        onSuccess={handleDeactivateSuccess}
-      />
+      {canManage && (
+        <>
+          <CreateKkModal
+            open={isCreateOpen}
+            onClose={() => setIsCreateOpen(false)}
+            onSuccess={() => {
+              data.notify("success", "Kartu keluarga berhasil ditambahkan.");
+              void reloadAll();
+            }}
+          />
+          <EditKkModal
+            open={Boolean(editingKk)}
+            kk={editingKk}
+            onClose={() => setEditingKk(null)}
+            onSuccess={() => {
+              data.notify("success", "Data kartu keluarga berhasil diperbarui.");
+              void reloadAll();
+            }}
+          />
+          <DeactivateKkModal
+            open={deactivateTargets.length > 0}
+            targets={deactivateTargets}
+            onClose={() => setDeactivateTargets([])}
+            onSuccess={handleDeactivateSuccess}
+          />
+        </>
+      )}
     </div>
   );
 }

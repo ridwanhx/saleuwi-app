@@ -52,3 +52,15 @@ export async function assertRtExists(rtId: string) {
   const rt = await prisma.rt.findUnique({ where: { id: rtId }, select: { id: true } });
   if (!rt) throw new Error("RT_NOT_FOUND");
 }
+
+export async function getKkScope(id: string) {
+  const kkId = id.trim();
+  if (!kkId) throw new Error("KK_ID_REQUIRED");
+
+  const kk = await prisma.kartuKeluarga.findUnique({
+    where: { id: kkId },
+    select: { id: true, rtId: true, rt: { select: { rwId: true } } },
+  });
+  if (!kk) throw new Error("KK_NOT_FOUND");
+  return { kkId: kk.id, rtId: kk.rtId, rwId: kk.rt.rwId };
+}
