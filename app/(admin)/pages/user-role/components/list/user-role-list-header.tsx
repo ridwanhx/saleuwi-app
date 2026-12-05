@@ -5,11 +5,17 @@ import { Plus, RefreshCcw } from "lucide-react";
 
 type UserRoleListHeaderProps = {
   loading: boolean;
+  canManage?: boolean;
   onRefresh: () => void;
-  onAssign: () => void;
+  onAssign?: () => void;
 };
 
-export function UserRoleListHeader({ loading, onRefresh, onAssign }: UserRoleListHeaderProps) {
+export function UserRoleListHeader({
+  loading,
+  canManage = false,
+  onRefresh,
+  onAssign,
+}: UserRoleListHeaderProps) {
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <PageHeader
@@ -22,10 +28,12 @@ export function UserRoleListHeader({ loading, onRefresh, onAssign }: UserRoleLis
           <RefreshCcw className={cn("h-4 w-4", loading && "animate-spin")} />
           Refresh
         </Button>
-        <Button onClick={onAssign}>
-          <Plus className="h-4 w-4" />
-          Assign Role
-        </Button>
+        {canManage && onAssign && (
+          <Button onClick={onAssign}>
+            <Plus className="h-4 w-4" />
+            Assign Role
+          </Button>
+        )}
       </div>
     </div>
   );

@@ -15,14 +15,16 @@ const ACTION_DANGER = cn(ACTION_BASE, "hover:bg-destructive/10 hover:text-destru
 type UserRoleTableRowProps = {
   item: UserRoleItem;
   selected: boolean;
+  canManage?: boolean;
   onToggle: (id: string) => void;
-  onEdit: (item: UserRoleItem) => void;
-  onRevoke: (item: UserRoleItem) => void;
+  onEdit?: (item: UserRoleItem) => void;
+  onRevoke?: (item: UserRoleItem) => void;
 };
 
 export function UserRoleTableRow({
   item,
   selected,
+  canManage = false,
   onToggle,
   onEdit,
   onRevoke,
@@ -37,15 +39,17 @@ export function UserRoleTableRow({
         selected ? "bg-muted/60" : "hover:bg-muted/50",
       )}
     >
-      <td className="px-4 py-3">
-        <input
-          type="checkbox"
-          className="h-4 w-4 accent-primary"
-          checked={selected}
-          onChange={() => onToggle(item.id)}
-          aria-label={`Select ${title}`}
-        />
-      </td>
+      {canManage && (
+        <td className="px-4 py-3">
+          <input
+            type="checkbox"
+            className="h-4 w-4 accent-primary"
+            checked={selected}
+            onChange={() => onToggle(item.id)}
+            aria-label={`Select ${title}`}
+          />
+        </td>
+      )}
 
       <td className="px-4 py-3">
         <div className="flex items-center gap-3">
@@ -71,7 +75,7 @@ export function UserRoleTableRow({
       <td className="px-4 py-3 text-xs">{formatWilayahScope(item)}</td>
 
       <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">
-        {formatDateId(item.berlakuMulai)} – {formatDateId(item.berlakuSampai)}
+        {formatDateId(item.berlakuMulai)} - {formatDateId(item.berlakuSampai)}
       </td>
 
       <td className="px-4 py-3">
@@ -85,15 +89,17 @@ export function UserRoleTableRow({
           <Link href={detailHref} aria-label="View" className={ACTION_DEFAULT}>
             <Eye className="h-4 w-4" />
           </Link>
-          <button
-            type="button"
-            onClick={() => onEdit(item)}
-            aria-label="Edit"
-            className={ACTION_DEFAULT}
-          >
-            <Pencil className="h-4 w-4" />
-          </button>
-          {item.isAktif && (
+          {canManage && onEdit && (
+            <button
+              type="button"
+              onClick={() => onEdit(item)}
+              aria-label="Edit"
+              className={ACTION_DEFAULT}
+            >
+              <Pencil className="h-4 w-4" />
+            </button>
+          )}
+          {canManage && item.isAktif && onRevoke && (
             <button
               type="button"
               onClick={() => onRevoke(item)}

@@ -22,7 +22,13 @@ const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Komposisi halaman daftar penugasan role: state & logika ada di _hooks, tampilan di komponen anak. */
-export function UserRoleListView({ userId }: { userId: string }) {
+export function UserRoleListView({
+  userId,
+  canManage = false,
+}: {
+  userId: string;
+  canManage?: boolean;
+}) {
   const [userIdInput, setUserIdInput] = useState(userId);
 
   // Hanya UUID utuh yang di-fetch; ketikan setengah jalan tidak memicu error 400 per karakter.
@@ -66,8 +72,9 @@ export function UserRoleListView({ userId }: { userId: string }) {
     <div className="space-y-6">
       <UserRoleListHeader
         loading={data.loading}
+        canManage={canManage}
         onRefresh={handleRefresh}
-        onAssign={() => setIsAssignOpen(true)}
+        onAssign={canManage ? () => setIsAssignOpen(true) : undefined}
       />
 
       <UserRoleStatsGrid items={data.items} />
@@ -95,22 +102,25 @@ export function UserRoleListView({ userId }: { userId: string }) {
         </CardContent>
 
         <CardContent className="p-0">
-          <UserRoleBatchBar
-            selectedCount={selectedItems.length}
-            onBatchRevoke={
-              revocableItems.length > 0 ? () => setRevokeTargets(revocableItems) : undefined
-            }
-          />
+          {canManage && (
+            <UserRoleBatchBar
+              selectedCount={selectedItems.length}
+              onBatchRevoke={
+                revocableItems.length > 0 ? () => setRevokeTargets(revocableItems) : undefined
+              }
+            />
+          )}
           <UserRoleTable
             items={filters.items}
             loading={data.loading}
             userSelected={Boolean(activeUserId)}
             hasActiveFilter={filters.hasActiveFilter}
             selectedIds={selection.selected}
+            canManage={canManage}
             onSelectAll={handleSelectAll}
             onToggleOne={selection.toggle}
-            onEditOne={setEditingItem}
-            onRevokeOne={(item) => setRevokeTargets([item])}
+            onEditOne={canManage ? setEditingItem : undefined}
+            onRevokeOne={canManage ? (item) => setRevokeTargets([item]) : undefined}
             onResetFilters={filters.reset}
           />
         </CardContent>
@@ -126,28 +136,32 @@ export function UserRoleListView({ userId }: { userId: string }) {
         )}
       </Card>
 
-      <AssignUserRoleModal
-        open={isAssignOpen}
-        defaultUserId={activeUserId}
-        submitting={data.submitting}
-        {...options}
-        onSubmit={data.assignRole}
-        onClose={() => setIsAssignOpen(false)}
-      />
-      <EditUserRoleModal
-        open={Boolean(editingItem)}
-        item={editingItem}
-        submitting={data.submitting}
-        {...options}
-        onSubmit={data.editRole}
-        onClose={() => setEditingItem(null)}
-      />
-      <RevokeUserRoleModal
-        open={revokeTargets.length > 0}
-        targets={revokeTargets}
-        onConfirm={handleRevokeConfirm}
-        onClose={() => setRevokeTargets([])}
-      />
+      {canManage && (
+        <>
+          <AssignUserRoleModal
+            open={isAssignOpen}
+            defaultUserId={activeUserId}
+            submitting={data.submitting}
+            {...options}
+            onSubmit={data.assignRole}
+            onClose={() => setIsAssignOpen(false)}
+          />
+          <EditUserRoleModal
+            open={Boolean(editingItem)}
+            item={editingItem}
+            submitting={data.submitting}
+            {...options}
+            onSubmit={data.editRole}
+            onClose={() => setEditingItem(null)}
+          />
+          <RevokeUserRoleModal
+            open={revokeTargets.length > 0}
+            targets={revokeTargets}
+            onConfirm={handleRevokeConfirm}
+            onClose={() => setRevokeTargets([])}
+          />
+        </>
+      )}
     </div>
   );
 }
