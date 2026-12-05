@@ -1,3 +1,6 @@
+import { TargetScope } from "@/lib/authorize";
+import prisma from "@/lib/prisma";
+
 export const NIK_REGEX = /^\d{16}$/;
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const HAS_HTML_OR_CONTROL_REGEX = /[<>]|[\x00-\x1F\x7F]/;
@@ -41,4 +44,49 @@ export function normalizeEmail(rawEmail: string): string {
     throw new Error("INVALID_EMAIL_FORMAT");
   }
   return cleaned;
+}
+
+export async function getUserTargetScopes(userId: string): Promise<TargetScope[] | null> {
+  const target = await prisma.user.findUnique({
+    where: { id: userId.trim() },
+    select: {
+      id: true,
+      warga: {
+        select: {
+          id: true,
+          kkId: true,
+          kartuKeluarga: {
+            select: { rtId: true, rt: { select: { rwId: true } } },
+          },
+        },
+      },
+      userRoles: {
+        where: { isAktif: true },
+        select: {
+          rwId: true,
+          rtId: true,
+          rt: { select: { rwId: true } },
+        },
+      },
+    },
+  });
+
+  if (!target) return null;
+
+  const scopes: TargetScope[] = [];
+  if (target.warga) {
+    scopes.push({
+      rwId: target.warga.kartuKeluarga.rt.rwId,
+      rtId: target.warga.kartuKeluarga.rtId,
+      kkId: target.warga.kkId,
+      wargaId: target.warga.id,
+    });
+  }
+  for (const ur of target.userRoles) {
+    scopes.push({
+      rwId: ur.rwId ?? ur.rt?.rwId ?? null,
+      rtId: ur.rtId ?? null,
+    });
+  }
+  return scopes;
 }

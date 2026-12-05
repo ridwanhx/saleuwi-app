@@ -1,8 +1,12 @@
-import { updateUser } from "@/services/user/update-user";
-import { StatusUser } from "@/app/generated/prisma/client";
 import { NextResponse } from "next/server";
-import { retrieveUserById } from "@/services/user/retrieve-user-by-id";
+import prisma from "@/lib/prisma";
+import { StatusUser } from "@/app/generated/prisma/client";
+import { hasPermission, requirePermission } from "@/lib/authorize";
+import { getUserTargetScopes } from "@/services/user/_lib";
 import { softDeleteUser } from "@/services/user/delete-user";
+import { retrieveUserById } from "@/services/user/retrieve-user-by-id";
+import { updateUser } from "@/services/user/update-user";
+import { userErrorResponse } from "../_lib/errors";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -10,243 +14,96 @@ type RouteContext = {
 
 export async function GET(req: Request, context: RouteContext) {
   try {
+    const { user: actor } = await requirePermission("users:read");
     const { id } = await context.params;
-    const { searchParams } = new URL(req.url);
-    const includeDeleted = searchParams.get("includeDeleted") === "true";
+    const includeDeleted = new URL(req.url).searchParams.get("includeDeleted") === "true";
+
+    const targetScopes = await getUserTargetScopes(id);
+    if (!targetScopes) throw new Error("USER_NOT_FOUND");
+
+    const allowed = targetScopes.some((s) => hasPermission(actor, "users:read", s));
+    if (!allowed) throw new Error("FORBIDDEN");
+
     const user = await retrieveUserById(id, { includeDeleted });
 
     return NextResponse.json(
-      {
-        status: true,
-        message: "Berhasil mengambil detail user",
-        data: user,
-      },
+      { status: true, message: "Berhasil mengambil detail user", data: user },
       { status: 200 }
     );
-  } catch (error: unknown) {
-    if (error instanceof Error) {
-      switch (error.message) {
-        case "USER_ID_REQUIRED":
-          return NextResponse.json(
-            {
-              status: false,
-              message: "ID user wajib diisi",
-            },
-            { status: 400 }
-          );
-        case "USER_NOT_FOUND":
-          return NextResponse.json(
-            {
-              status: false,
-              message: "Data user tidak ditemukan",
-            },
-            { status: 404 }
-          );
-      }
-    }
-
-    console.error("Error GET /api/users/[id]:", error);
-
-    return NextResponse.json(
-      {
-        status: false,
-        message: "Terjadi kesalahan saat mengambil detail user",
-      },
-      { status: 500 }
-    );
+  } catch (error) {
+    return userErrorResponse(error, "GET /api/users/[id]", "Gagal mengambil detail user");
   }
 }
 
 export async function PATCH(req: Request, context: RouteContext) {
   try {
+    const { user: actor } = await requirePermission("users:manage");
     const { id } = await context.params;
+
+    const targetScopes = await getUserTargetScopes(id);
+    if (!targetScopes) throw new Error("USER_NOT_FOUND");
+
+    const allowed = targetScopes.some((s) => hasPermission(actor, "users:manage", s));
+    if (!allowed) throw new Error("FORBIDDEN");
+
     const body = await req.json();
+    const hasOwn = (k: string) => Object.prototype.hasOwnProperty.call(body, k);
 
-    const validStatuses = Object.values(StatusUser);
+    // Jika wargaId diubah ke warga baru, pastikan warga baru juga masuk scope RW actor
+    if (hasOwn("wargaId") && body.wargaId) {
+      const warga = await prisma.warga.findUnique({
+        where: { id: String(body.wargaId).trim() },
+        select: { kartuKeluarga: { select: { rtId: true, rt: { select: { rwId: true } } } } },
+      });
+      if (!warga) throw new Error("WARGA_NOT_FOUND");
 
-    if (
-      body.status !== undefined &&
-      (!validStatuses.includes(body.status))
-    ) {
-      return NextResponse.json(
-        {
-          status: false,
-          message: "Nilai status user tidak valid",
-        },
-        { status: 400 }
-      );
+      await requirePermission("users:manage", {
+        rtId: warga.kartuKeluarga.rtId,
+        rwId: warga.kartuKeluarga.rt.rwId,
+      });
     }
 
-    let emailVerifiedAt: Date | null | undefined = undefined;
-    if (body.emailVerifiedAt !== undefined) {
-      if (body.emailVerifiedAt === null) {
-        emailVerifiedAt = null;
-      } else {
-        const parsedDate = new Date(body.emailVerifiedAt);
-        if (Number.isNaN(parsedDate.getTime())) {
-          return NextResponse.json(
-            {
-              status: false,
-              message: "Format emailVerifiedAt tidak valid",
-            },
-            { status: 400 }
-          );
-        }
-        emailVerifiedAt = parsedDate;
-      }
+    const payload: Record<string, unknown> = {};
+    if (hasOwn("nik")) payload.nik = body.nik;
+    if (hasOwn("email")) payload.email = body.email;
+    if (hasOwn("noHp")) payload.noHp = body.noHp;
+    if (hasOwn("wargaId")) payload.wargaId = body.wargaId;
+    if (hasOwn("passwordHash")) payload.passwordHash = body.passwordHash;
+    if (hasOwn("status") && Object.values(StatusUser).includes(body.status as StatusUser)) {
+      payload.status = body.status;
     }
 
-    const updatedUser = await updateUser(id, {
-      ...(body.nik !== undefined ? { nik: body.nik } : {}),
-      ...(body.email !== undefined ? { email: body.email } : {}),
-      ...(body.noHp !== undefined ? { noHp: body.noHp } : {}),
-      ...(body.passwordHash !== undefined ? { passwordHash: body.passwordHash } : {}),
-      ...(body.wargaId !== undefined ? { wargaId: body.wargaId } : {}),
-      ...(body.status !== undefined ? { status: body.status as StatusUser } : {}),
-      ...(emailVerifiedAt !== undefined ? { emailVerifiedAt } : {}),
-    });
+    const updated = await updateUser(id, payload);
 
     return NextResponse.json(
-      {
-        status: true,
-        message: "Data user berhasil diperbarui",
-        data: updatedUser,
-      },
+      { status: true, message: "User berhasil diperbarui", data: updated },
       { status: 200 }
     );
-  } catch (error: unknown) {
-    if (error instanceof Error) {
-      switch (error.message) {
-        case "USER_ID_REQUIRED":
-          return NextResponse.json(
-            { status: false, message: "ID user wajib diisi" },
-            { status: 400 }
-          );
-        case "USER_NOT_FOUND":
-          return NextResponse.json(
-            { status: false, message: "Data user tidak ditemukan" },
-            { status: 404 }
-          );
-        case "IDENTIFIER_REQUIRED":
-          return NextResponse.json(
-            {
-              status: false,
-              message: "Minimal salah satu dari NIK, Email, atau No. HP wajib diisi",
-            },
-            { status: 400 }
-          );
-        case "INVALID_NIK_FORMAT":
-          return NextResponse.json(
-            {
-              status: false,
-              message: "Format NIK tidak valid (NIK harus terdiri dari 16 digit angka)",
-            },
-            { status: 400 }
-          );
-        case "INVALID_EMAIL_FORMAT":
-          return NextResponse.json(
-            { status: false, message: "Format Email tidak valid" },
-            { status: 400 }
-          );
-        case "INVALID_PHONE_FORMAT":
-          return NextResponse.json(
-            {
-              status: false,
-              message:
-                "Format No. HP tidak valid (gunakan format Indonesia atau E.164, mis. 0812... atau +62812...)",
-            },
-            { status: 400 }
-          );
-        case "INVALID_WARGA_ID":
-          return NextResponse.json(
-            { status: false, message: "Format ID warga tidak valid" },
-            { status: 400 }
-          );
-        case "WARGA_NOT_FOUND":
-          return NextResponse.json(
-            { status: false, message: "Data warga tidak ditemukan" },
-            { status: 404 }
-          );
-        case "NIK_ALREADY_EXISTS":
-          return NextResponse.json(
-            { status: false, message: "NIK sudah terdaftar" },
-            { status: 409 }
-          );
-        case "EMAIL_ALREADY_EXISTS":
-          return NextResponse.json(
-            { status: false, message: "Email sudah terdaftar" },
-            { status: 409 }
-          );
-        case "PHONE_ALREADY_EXISTS":
-          return NextResponse.json(
-            { status: false, message: "No. HP sudah terdaftar" },
-            { status: 409 }
-          );
-        case "WARGA_ALREADY_HAS_ACCOUNT":
-          return NextResponse.json(
-            {
-              status: false,
-              message: "Data warga ini sudah terhubung dengan akun lain",
-            },
-            { status: 409 }
-          );
-      }
-    }
-
-    console.error("Error PATCH /api/users/[id]:", error);
-
-    return NextResponse.json(
-      {
-        status: false,
-        message: "Terjadi kesalahan saat memperbarui data user",
-      },
-      { status: 500 }
-    );
+  } catch (error) {
+    return userErrorResponse(error, "PATCH /api/users/[id]", "Gagal memperbarui user");
   }
 }
 
 export async function DELETE(_req: Request, context: RouteContext) {
   try {
+    const { user: actor } = await requirePermission("users:manage");
     const { id } = await context.params;
+
+    if (id.trim() === actor.id) throw new Error("CANNOT_DELETE_SELF");
+
+    const targetScopes = await getUserTargetScopes(id);
+    if (!targetScopes) throw new Error("USER_NOT_FOUND");
+
+    const allowed = targetScopes.some((s) => hasPermission(actor, "users:manage", s));
+    if (!allowed) throw new Error("FORBIDDEN");
+
     const deletedUser = await softDeleteUser(id);
 
     return NextResponse.json(
-      {
-        status: true,
-        message: "User berhasil dihapus (soft delete)",
-        data: deletedUser,
-      },
+      { status: true, message: "User berhasil dihapus (soft delete)", data: deletedUser },
       { status: 200 }
     );
-  } catch (error: unknown) {
-    if (error instanceof Error) {
-      switch (error.message) {
-        case "USER_ID_REQUIRED":
-          return NextResponse.json(
-            { status: false, message: "ID user wajib diisi" },
-            { status: 400 }
-          );
-        case "USER_NOT_FOUND":
-          return NextResponse.json(
-            { status: false, message: "Data user tidak ditemukan" },
-            { status: 404 }
-          );
-        case "USER_ALREADY_DELETED":
-          return NextResponse.json(
-            { status: false, message: "User sudah dihapus sebelumnya" },
-            { status: 409 }
-          );
-      }
-    }
-
-    console.error("Error DELETE /api/users/[id]:", error);
-
-    return NextResponse.json(
-      {
-        status: false,
-        message: "Terjadi kesalahan saat menghapus user",
-      },
-      { status: 500 }
-    );
+  } catch (error) {
+    return userErrorResponse(error, "DELETE /api/users/[id]", "Gagal menghapus user");
   }
 }

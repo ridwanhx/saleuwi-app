@@ -18,7 +18,7 @@ import { UserStatsGrid } from "./user-stats-grid";
 import { UserTable } from "./user-table";
 
 /** Komposisi halaman daftar user: state & logika ada di _hooks, tampilan di komponen anak. */
-export function UserListView() {
+export function UserListView({ canManage = false }: { canManage?: boolean }) {
   const data = useUsers();
   const filters = useUserFilters(data.users);
   const selection = useSelection();
@@ -52,6 +52,7 @@ export function UserListView() {
     <div className="space-y-6">
       <UserListHeader
         loading={data.loading}
+        canCreate={canManage}
         onRefresh={handleRefresh}
         onCreate={() => setIsCreateOpen(true)}
       />
@@ -59,7 +60,7 @@ export function UserListView() {
       <UserStatsGrid users={data.users} />
 
       <Card>
-        <CardContent className="p-5">
+        <CardContent className="space-y-4 pt-6">
           <UserFiltersBar
             query={filters.query}
             statusFilter={filters.statusFilter}
@@ -68,17 +69,24 @@ export function UserListView() {
             onStatusChange={filters.setStatusFilter}
             onResetFilters={filters.reset}
           />
+
           <UserFeedbackBanner banner={data.banner} onDismiss={data.dismissBanner} />
         </CardContent>
 
         <CardContent className="p-0">
-          <UserBatchBar selectedCount={selection.selected.size} onBatchDelete={handleBatchDelete} />
+          {canManage && (
+            <UserBatchBar
+              selectedCount={selection.selected.size}
+              onBatchDelete={handleBatchDelete}
+            />
+          )}
           <UserTable
             users={filters.items}
             loading={data.loading}
             hasActiveFilter={filters.hasActiveFilter}
             selectedIds={selection.selected}
             updatingStatusId={data.updatingStatusId}
+            canManage={canManage}
             onSelectAll={handleSelectAll}
             onToggleOne={selection.toggle}
             onStatusChange={data.changeStatus}
@@ -99,23 +107,27 @@ export function UserListView() {
         )}
       </Card>
 
-      <CreateUserModal
-        open={isCreateOpen}
-        onClose={() => setIsCreateOpen(false)}
-        onSuccess={handleRefresh}
-      />
-      <EditUserModal
-        open={Boolean(editingUser)}
-        user={editingUser}
-        onClose={() => setEditingUser(null)}
-        onSuccess={data.mergeUser}
-      />
-      <DeleteUserModal
-        open={deleteTargets.length > 0}
-        targets={deleteTargets}
-        onClose={() => setDeleteTargets([])}
-        onSuccess={handleDeleteSuccess}
-      />
+      {canManage && (
+        <>
+          <CreateUserModal
+            open={isCreateOpen}
+            onClose={() => setIsCreateOpen(false)}
+            onSuccess={handleRefresh}
+          />
+          <EditUserModal
+            open={Boolean(editingUser)}
+            user={editingUser}
+            onClose={() => setEditingUser(null)}
+            onSuccess={data.mergeUser}
+          />
+          <DeleteUserModal
+            open={deleteTargets.length > 0}
+            targets={deleteTargets}
+            onClose={() => setDeleteTargets([])}
+            onSuccess={handleDeleteSuccess}
+          />
+        </>
+      )}
     </div>
   );
 }

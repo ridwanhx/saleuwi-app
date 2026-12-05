@@ -1,10 +1,58 @@
+import type { Prisma } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
 
-export async function retrieveUsers(options?: { includeDeleted?: boolean }) {
-  const includeDeleted = options?.includeDeleted ?? false;
+type ScopeFilter = {
+  rwIds: string[];
+  rtIds: string[];
+};
 
-  const users = await prisma.user.findMany({
-    where: includeDeleted ? undefined : { deletedAt: null },
+export async function retrieveUsers(options?: {
+  includeDeleted?: boolean;
+  scope?: ScopeFilter;
+}) {
+  const includeDeleted = options?.includeDeleted ?? false;
+  const scope = options?.scope;
+
+  const scopeOr: Prisma.UserWhereInput[] = [];
+  if (scope) {
+    if (scope.rwIds.length > 0) {
+      scopeOr.push(
+        { warga: { kartuKeluarga: { rt: { rwId: { in: scope.rwIds } } } } },
+        {
+          userRoles: {
+            some: {
+              isAktif: true,
+              OR: [
+                { rwId: { in: scope.rwIds } },
+                { rt: { rwId: { in: scope.rwIds } } },
+              ],
+            },
+          },
+        }
+      );
+    }
+    if (scope.rtIds.length > 0) {
+      scopeOr.push(
+        { warga: { kartuKeluarga: { rtId: { in: scope.rtIds } } } },
+        {
+          userRoles: {
+            some: {
+              isAktif: true,
+              rtId: { in: scope.rtIds },
+            },
+          },
+        }
+      );
+    }
+  }
+
+  const where: Prisma.UserWhereInput = {
+    ...(includeDeleted ? {} : { deletedAt: null }),
+    ...(scope ? (scopeOr.length > 0 ? { OR: scopeOr } : { id: "__none__" }) : {}),
+  };
+
+  return prisma.user.findMany({
+    where,
     select: {
       id: true,
       nik: true,
@@ -16,10 +64,6 @@ export async function retrieveUsers(options?: { includeDeleted?: boolean }) {
       createdAt: true,
       deletedAt: true,
     },
-    orderBy: {
-      createdAt: "desc",
-    },
+    orderBy: { createdAt: "desc" },
   });
-
-  return users;
 }
