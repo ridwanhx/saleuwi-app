@@ -40,6 +40,8 @@ const ERRORS: Record<string, [number, string]> = {
   RW_HAS_ROLE_ASSIGNMENTS: [409, "RW tidak dapat dihapus karena masih terhubung dengan penugasan role"],
   RT_HAS_KK: [409, "RT tidak dapat dihapus karena masih memiliki data Kartu Keluarga terdaftar"],
   RT_HAS_ROLE_ASSIGNMENTS: [409, "RT tidak dapat dihapus karena masih terhubung dengan penugasan role"],
+  UNAUTHENTICATED: [401, "Sesi tidak valid, silakan login kembali"],
+  FORBIDDEN: [403, "Anda tidak memiliki izin untuk aksi ini"],
 };
 
 export async function respond<T>(
