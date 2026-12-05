@@ -1,51 +1,14 @@
 import { NextResponse } from "next/server";
 import { revokeUserRole } from "@/services/user-role/revoke-user-role";
 import { updateUserRole } from "@/services/user-role/update-user-role";
+import { ERROR_RESPONSE_MAP } from "../_lib";
+import { hasPermission, requirePermission } from "@/lib/authorize";
+import { getUserTargetScopes } from "@/services/user/_lib";
+import prisma from "@/lib/prisma";
 
 interface RouteContext {
   params: Promise<{ id: string }>;
 }
-
-const ERROR_RESPONSE_MAP: Record<string, { status: number; message: string }> = {
-  INVALID_USER_ROLE_ID: { status: 400, message: "Format ID penugasan role tidak valid" },
-  INVALID_RW_ID: { status: 400, message: "Format ID RW tidak valid" },
-  INVALID_RT_ID: { status: 400, message: "Format ID RT tidak valid" },
-  RW_ID_REQUIRED_FOR_RW_SCOPE: {
-    status: 400,
-    message: "RW wajib dipilih untuk role dengan scope RW",
-  },
-  RT_ID_REQUIRED_FOR_RT_SCOPE: {
-    status: 400,
-    message: "RT wajib dipilih untuk role dengan scope RT",
-  },
-  RT_DOES_NOT_BELONG_TO_RW: {
-    status: 400,
-    message: "RT yang dipilih tidak berada di bawah RW tersebut",
-  },
-  INVALID_BERLAKU_MULAI: {
-    status: 400,
-    message: "Format tanggal berlaku mulai tidak valid",
-  },
-  INVALID_BERLAKU_SAMPAI: {
-    status: 400,
-    message: "Format tanggal berlaku sampai tidak valid",
-  },
-  INVALID_DATE_RANGE: {
-    status: 400,
-    message: "Tanggal berlaku sampai tidak boleh lebih awal dari tanggal berlaku mulai",
-  },
-  USER_ROLE_NOT_FOUND: { status: 404, message: "Data penugasan role tidak ditemukan" },
-  RW_NOT_FOUND: { status: 404, message: "Data RW tidak ditemukan" },
-  RT_NOT_FOUND: { status: 404, message: "Data RT tidak ditemukan" },
-  USER_ROLE_OVERLAP: {
-    status: 409,
-    message: "Penugasan role bertabrakan dengan periode role aktif yang sudah ada",
-  },
-  USER_ROLE_ALREADY_REVOKED: {
-    status: 409,
-    message: "Role ini sudah dicabut sebelumnya",
-  },
-};
 
 function mapServiceError(error: unknown, fallbackMessage: string) {
   if (error instanceof Error) {
@@ -64,14 +27,32 @@ function mapServiceError(error: unknown, fallbackMessage: string) {
   );
 }
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function PATCH(req: Request, context: RouteContext) {
   try {
+    const { user: actor } = await requirePermission("roles:assign");
     const { id } = await context.params;
+    await assertCanManageUserRole(actor, id);
     const body = await req.json();
 
+    const nextRwId = body.rwId ? String(body.rwId).trim() : null;
+    const nextRtId = body.rtId ? String(body.rtId).trim() : null;
+
+    if (nextRwId && !UUID_REGEX.test(nextRwId)) throw new Error("INVALID_RW_ID");
+    if (nextRtId && !UUID_REGEX.test(nextRtId)) throw new Error("INVALID_RT_ID");
+
+    if (nextRtId) {
+      const rt = await prisma.rt.findUnique({ where: { id: nextRtId }, select: { rwId: true } });
+      if (!rt) throw new Error("RT_NOT_FOUND");
+      await requirePermission("roles:assign", { rwId: rt.rwId, rtId: nextRtId });
+    } else if (nextRwId) {
+      await requirePermission("roles:assign", { rwId: nextRwId });
+    }
+
     const updatedRole = await updateUserRole(id, {
-      rwId: body.rwId !== undefined ? (body.rwId ? String(body.rwId).trim() : null) : undefined,
-      rtId: body.rtId !== undefined ? (body.rtId ? String(body.rtId).trim() : null) : undefined,
+      rwId: body.rwId !== undefined ? nextRwId : undefined,
+      rtId: body.rtId !== undefined ? nextRtId : undefined,
       berlakuMulai: body.berlakuMulai,
       berlakuSampai: body.berlakuSampai,
       isAktif: typeof body.isAktif === "boolean" ? body.isAktif : undefined,
@@ -93,9 +74,15 @@ export async function PATCH(req: Request, context: RouteContext) {
 
 export async function DELETE(req: Request, context: RouteContext) {
   try {
+    const { user: actor } = await requirePermission("roles:assign");
     const { id } = await context.params;
+    const existing  = await assertCanManageUserRole(actor, id);
     const { searchParams } = new URL(req.url);
     const berlakuSampaiParam = searchParams.get("berlakuSampai")?.trim();
+
+    if (existing.userId === actor.id && existing.role.kode === "KETUA_RW") {
+      throw new Error("CANNOT_REVOKE_SELF");
+    }
 
     let berlakuSampai: string | undefined;
     if (berlakuSampaiParam) {
@@ -125,4 +112,39 @@ export async function DELETE(req: Request, context: RouteContext) {
     console.error("Error DELETE /api/user-roles/[id]:", error);
     return mapServiceError(error, "Gagal mencabut role user");
   }
+}
+
+// HELPER
+async function assertCanManageUserRole(
+  actor: Awaited<ReturnType<typeof requirePermission>>["user"],
+  id: string
+) {
+  const cleanId = id.trim();
+  if (!UUID_REGEX.test(cleanId)) throw new Error("INVALID_USER_ROLE_ID");
+
+  const existing = await prisma.userRole.findUnique({
+    where: { id: cleanId },
+    select: {
+      id: true,
+      userId: true,
+      rwId: true,
+      rtId: true,
+      rt: { select: { rwId: true } },
+      role: { select: { kode: true } },
+    },
+  });
+  if (!existing) throw new Error("USER_ROLE_NOT_FOUND");
+
+  const targetRwId = existing.rwId ?? existing.rt?.rwId ?? null;
+  if (targetRwId) {
+    if (!hasPermission(actor, "roles:assign", { rwId: targetRwId, rtId: existing.rtId })) {
+      throw new Error("FORBIDDEN");
+    }
+  } else {
+    const userScopes = await getUserTargetScopes(existing.userId);
+    if (!userScopes || !userScopes.some((s) => hasPermission(actor, "roles:assign", s))) {
+      throw new Error("FORBIDDEN");
+    }
+  }
+  return existing;
 }
