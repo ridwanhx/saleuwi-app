@@ -1,13 +1,12 @@
+import { Prisma } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
 import { requiredId, RT_SELECT, RW_BRIEF } from "../_lib";
-import { Prisma } from "@/app/generated/prisma/client";
 
 type RegionScope = { rwIds: string[]; rtIds: string[] };
 
-export async function retrieveRts(
-  filters?: { rwId?: string; scope?: RegionScope }
-) {
-  const rwId = filters?.rwId !== undefined ? requiredId(filters.rwId, "INVALID_RW_ID") : undefined;
+export async function retrieveRts(filters?: { rwId?: string; scope?: RegionScope }) {
+  const rwId =
+    filters?.rwId !== undefined ? requiredId(filters.rwId, "INVALID_RW_ID") : undefined;
 
   const scope = filters?.scope;
   const scopeOr: Prisma.RtWhereInput[] = [];
@@ -15,17 +14,18 @@ export async function retrieveRts(
   if (scope) {
     if (scope.rwIds.length > 0) scopeOr.push({ rwId: { in: scope.rwIds } });
     if (scope.rtIds.length > 0) scopeOr.push({ id: { in: scope.rtIds } });
-  }
 
-  const scopeWhere: Prisma.RtWhereInput = scope
-    ? scopeOr.length > 0
-      ? { OR: scopeOr }
-      : { id: "__none__" }
-    : {};
+    if (scopeOr.length === 0) {
+      return [];
+    }
+  }
 
   return prisma.rt.findMany({
     where: {
-      AND: [scopeWhere, rwId ? { rwId } : {}]
+      AND: [
+        ...(scopeOr.length > 0 ? [{ OR: scopeOr }] : []),
+        ...(rwId ? [{ rwId }] : []),
+      ],
     },
     select: {
       ...RT_SELECT,

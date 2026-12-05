@@ -37,30 +37,30 @@ export async function retrieveWarga(
     if (params.scope.kkId) {
       scopeOr.push({ kkId: params.scope.kkId });
     }
+
+    if (scopeOr.length === 0) {
+      return { data: [], total: 0, page, pageSize };
+    }
   }
 
-  // Jika scope diberikan tapi tidak ada satu pun wilayah/KK yang cocok, paksa hasil kosong
-const scopeWhere: Prisma.WargaWhereInput = params.scope
-  ? scopeOr.length > 0
-    ? { OR: scopeOr }
-    : { id: "__none__" }
-  : {};
-
-  const where: Prisma.WargaWhereInput = {
-    ...(params?.rtId ? { kartuKeluarga: { rtId: params.rtId } } : {}),
-    ...(params?.kkId ? { kkId: params.kkId } : {}),
-    ...(params?.status ? { status: params.status } : {}),
-    ...(search
-      ? {
-          AND: [
-            scopeWhere,
-            { namaLengkap: { contains: search, mode: "insensitive" } },
-            { kartuKeluarga: { noKk: { contains: search } } },
-            // NIK terenkripsi: dicari lewat hash, jadi hanya exact match
-            ...(NIK_REGEX.test(search) ? [{ nikHash: hashNik(search) }] : []),
-          ],
-        }
-      : {}),
+    const where: Prisma.WargaWhereInput = {
+    AND: [
+      ...(scopeOr.length > 0 ? [{ OR: scopeOr }] : []),
+      ...(params?.rtId ? [{ kartuKeluarga: { rtId: params.rtId } }] : []),
+      ...(params?.kkId ? [{ kkId: params.kkId }] : []),
+      ...(params?.status ? [{ status: params.status }] : []),
+      ...(search
+        ? [
+            {
+              OR: [
+                { namaLengkap: { contains: search, mode: "insensitive" as const } },
+                { kartuKeluarga: { noKk: { contains: search } } },
+                ...(NIK_REGEX.test(search) ? [{ nikHash: hashNik(search) }] : []),
+              ],
+            },
+          ]
+        : []),
+    ],
   };
 
   const [total, rows] = await prisma.$transaction([

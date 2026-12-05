@@ -1,6 +1,6 @@
+import { Prisma } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
 import { RW_SELECT } from "../_lib";
-import { Prisma } from "@/app/generated/prisma/client";
 
 type RegionScope = { rwIds: string[]; rtIds: string[] };
 
@@ -16,14 +16,14 @@ export async function retrieveRws(options?: { scope?: RegionScope }) {
       // Ketua RT / Sekretaris bisa melihat RW induk dari RT penugasannya
       scopeOr.push({ rt: { some: { id: { in: scope.rtIds } } } });
     }
+
+    if (scopeOr.length === 0) {
+      return [];
+    }
   }
 
-  const where: Prisma.RwWhereInput = scope
-    ? scopeOr.length > 0
-      ? { OR: scopeOr }
-      : { id: "__none__" }
-    : {};
-  
+  const where: Prisma.RwWhereInput = scopeOr.length > 0 ? { OR: scopeOr } : {};
+
   return prisma.rw.findMany({
     where,
     select: { ...RW_SELECT, _count: { select: { rt: true, userRoles: true } } },

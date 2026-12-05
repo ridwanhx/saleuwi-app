@@ -44,11 +44,15 @@ export async function retrieveUsers(options?: {
         }
       );
     }
+
+    if (scopeOr.length === 0) {
+      return [];
+    }
   }
 
   const where: Prisma.UserWhereInput = {
     ...(includeDeleted ? {} : { deletedAt: null }),
-    ...(scope ? (scopeOr.length > 0 ? { OR: scopeOr } : { id: "__none__" }) : {}),
+    ...(scopeOr.length > 0 ? { OR: scopeOr } : {}),
   };
 
   return prisma.user.findMany({
