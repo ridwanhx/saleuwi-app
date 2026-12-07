@@ -1,10 +1,13 @@
-import prisma from "@/lib/prisma";
-import { normalizeDate, normalizeRequiredText, STATUS_WARGA_AKTIF } from "./_lib";
 import { StatusKk } from "@/app/generated/prisma/enums";
+import type { AuditContext } from "@/lib/audit-context";
+import prisma from "@/lib/prisma";
+import { recordAuditLog } from "@/services/audit.service";
+import { normalizeDate, normalizeRequiredText, STATUS_WARGA_AKTIF } from "./_lib";
 
 export async function deactivateKartuKeluarga(
   id: string,
-  payload: { alasan: string; tanggal?: Date }
+  payload: { alasan: string; tanggal?: Date },
+  auditContext?: AuditContext
 ) {
   const kkId = id.trim();
   if (!kkId) {
@@ -16,7 +19,12 @@ export async function deactivateKartuKeluarga(
 
   const existingKk = await prisma.kartuKeluarga.findUnique({
     where: { id: kkId },
-    select: { id: true, status: true },
+    select: {
+      id: true,
+      status: true,
+      rtId: true,
+      rt: { select: { rwId: true } },
+    },
   });
 
   if (!existingKk) {
@@ -34,18 +42,43 @@ export async function deactivateKartuKeluarga(
     throw new Error("KK_HAS_ACTIVE_MEMBERS");
   }
 
-  return await prisma.kartuKeluarga.update({
-    where: { id: kkId },
-    data: {
-      status: StatusKk.NONAKTIF,
-      dinonaktifkanPada: tanggal,
-      alasanNonaktif,
-    },
-    select: {
-      id: true,
-      status: true,
-      dinonaktifkanPada: true,
-      alasanNonaktif: true,
-    },
+  return await prisma.$transaction(async (tx) => {
+    const updated = await tx.kartuKeluarga.update({
+      where: { id: kkId },
+      data: {
+        status: StatusKk.NONAKTIF,
+        dinonaktifkanPada: tanggal,
+        alasanNonaktif,
+      },
+      select: {
+        id: true,
+        status: true,
+        dinonaktifkanPada: true,
+        alasanNonaktif: true,
+      },
+    });
+
+    await recordAuditLog(tx, {
+      actorId: auditContext?.actorId ?? null,
+      actorRole: auditContext?.actorRole ?? null,
+      rwId: existingKk.rt.rwId,
+      rtId: existingKk.rtId,
+      aksi: "KK_DEACTIVATED",
+      entitas: "kartu_keluarga",
+      entitasId: updated.id,
+      ringkasan: "Menonaktifkan Kartu Keluarga",
+      dataLama: {
+        status: existingKk.status,
+      },
+      dataBaru: {
+        status: updated.status,
+        alasanNonaktif: updated.alasanNonaktif,
+        dinonaktifkanPada: updated.dinonaktifkanPada?.toISOString() ?? null,
+      },
+      ipAddress: auditContext?.ipAddress ?? null,
+      userAgent: auditContext?.userAgent ?? null,
+    });
+
+    return updated;
   });
 }
