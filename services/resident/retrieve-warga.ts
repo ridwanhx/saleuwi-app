@@ -1,6 +1,6 @@
 import { Prisma } from "@/app/generated/prisma/client";
-import { StatusWarga } from "@/app/generated/prisma/enums";
-import { maskNik, NIK_REGEX } from "./_lib";
+import { HubunganKeluarga, StatusWarga } from "@/app/generated/prisma/enums";
+import { HEAD_FIRST_ORDER, maskNik, maskNoKkValue, NIK_REGEX } from "./_lib";
 import { decryptNik, hashNik } from "@/lib/nik-crypto";
 import prisma from "@/lib/prisma";
 
@@ -87,6 +87,138 @@ export async function retrieveWarga(
   const data = rows.map(({ nikEnc, ...w }) => {
     const nik = decryptNik(nikEnc);
     return { ...w, nik: shouldMask ? maskNik(nik) : nik };
+  });
+
+  return { data, total, page, pageSize };
+}
+
+export async function retrieveWargaGroupedByKk(params: {
+  rtId?: string;
+  kkId?: string;
+  status?: StatusWarga;
+  search?: string;
+  page?: number;
+  pageSize?: number;
+  maskNik?: boolean;
+  scope?: ScopeFilter;
+}) {
+  const page = Math.max(1, params.page ?? 1);
+  const pageSize = Math.min(100, Math.max(1, params.pageSize ?? 20));
+  const skip = (page - 1) * pageSize;
+  const shouldMask = params.maskNik ?? true;
+  const search = params.search?.trim() || undefined;
+
+  const scope = params.scope;
+  if (scope && scope.rwIds.length === 0 && scope.rtIds.length === 0 && !scope.kkId) {
+    return { data: [], total: 0, page, pageSize };
+  }
+
+  const scopeConditions: Prisma.KartuKeluargaWhereInput[] = [];
+  if (scope) {
+    if (scope.rwIds.length > 0) scopeConditions.push({ rt: { rwId: { in: scope.rwIds } } });
+    if (scope.rtIds.length > 0) scopeConditions.push({ rtId: { in: scope.rtIds } });
+    if (scope.kkId) scopeConditions.push({ id: scope.kkId });
+  }
+
+  const wargaFilter: Prisma.WargaWhereInput = {
+    ...(params.status ? { status: params.status } : {}),
+  };
+
+  const kkWhere: Prisma.KartuKeluargaWhereInput = {
+    AND: [
+      ...(scopeConditions.length > 0 ? [{ OR: scopeConditions }] : []),
+      ...(params.rtId ? [{ rtId: params.rtId }] : []),
+      ...(params.kkId ? [{ id: params.kkId }] : []),
+      ...(params.status ? [{ warga: { some: { status: params.status } } }] : []),
+      ...(search
+        ? [
+            {
+              OR: [
+                { noKk: { contains: search, mode: "insensitive" as const } },
+                { alamatJalan: { contains: search, mode: "insensitive" as const } },
+                {
+                  warga: {
+                    some: {
+                      namaLengkap: { contains: search, mode: "insensitive" as const },
+                    },
+                  },
+                },
+              ],
+            },
+          ]
+        : []),
+    ],
+  };
+
+  const [total, kkRows] = await prisma.$transaction([
+    prisma.kartuKeluarga.count({ where: kkWhere }),
+    prisma.kartuKeluarga.findMany({
+      where: kkWhere,
+      orderBy: [{ rt: { nomor: "asc" } }, { tanggalTerdaftar: "desc" }],
+      skip,
+      take: pageSize,
+      select: {
+        id: true,
+        noKk: true,
+        alamatJalan: true,
+        nomorRumah: true,
+        status: true,
+        rt: { select: { id: true, nomor: true, nama: true } },
+        warga: {
+          where: wargaFilter,
+          orderBy: [{ namaLengkap: "asc" }],
+          select: {
+            id: true,
+            kkId: true,
+            nikEnc: true,
+            namaLengkap: true,
+            jenisKelamin: true,
+            tanggalLahir: true,
+            hubunganKeluarga: true,
+            status: true,
+            statusSejak: true,
+          },
+        },
+      },
+    }),
+  ]);
+
+  const data = kkRows.map((kk) => {
+    const anggota = kk.warga
+      .map((w) => {
+        const plainNik = decryptNik(w.nikEnc);
+        return {
+          id: w.id,
+          kkId: w.kkId,
+          nik: shouldMask ? maskNik(plainNik) : plainNik,
+          namaLengkap: w.namaLengkap,
+          jenisKelamin: w.jenisKelamin,
+          tanggalLahir: w.tanggalLahir,
+          hubunganKeluarga: w.hubunganKeluarga,
+          status: w.status,
+          statusSejak: w.statusSejak,
+        };
+      })
+      .sort(
+        (a, b) =>
+          (HEAD_FIRST_ORDER[a.hubunganKeluarga] ?? 99) -
+          (HEAD_FIRST_ORDER[b.hubunganKeluarga] ?? 99)
+      );
+
+    const head =
+      anggota.find((w) => w.hubunganKeluarga === HubunganKeluarga.KEPALA_KELUARGA) ?? null;
+
+    return {
+      kkId: kk.id,
+      noKk: shouldMask ? maskNoKkValue(kk.noKk) : kk.noKk,
+      alamatJalan: kk.alamatJalan,
+      nomorRumah: kk.nomorRumah,
+      rt: kk.rt,
+      statusKk: kk.status,
+      kepalaKeluarga: head ? { id: head.id, namaLengkap: head.namaLengkap } : null,
+      jumlahAnggota: anggota.length,
+      anggota,
+    };
   });
 
   return { data, total, page, pageSize };

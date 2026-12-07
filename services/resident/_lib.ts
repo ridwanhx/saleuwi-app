@@ -31,6 +31,25 @@ export type WargaProfile = {
 // KP-11: NIK dimasking default (tampil 4 digit terakhir)
 export const maskNik = (nik: string) => "*".repeat(12) + nik.slice(-4);
 
+export function maskNoKkValue(noKk: string): string {
+  if (noKk.length <= 8) return "********";
+  return `${noKk.slice(0, 6)}${"*".repeat(noKk.length - 10)}${noKk.slice(-4)}`;
+}
+
+export const HEAD_FIRST_ORDER: Record<HubunganKeluarga, number> = {
+  KEPALA_KELUARGA: 0,
+  SUAMI: 1,
+  ISTRI: 2,
+  ANAK: 3,
+  MENANTU: 4,
+  CUCU: 5,
+  ORANG_TUA: 6,
+  MERTUA: 7,
+  FAMILI_LAIN: 8,
+  PEMBANTU: 9,
+  LAINNYA: 10,
+};
+
 export function normalizeNik(raw: string): string {
   const cleaned = raw.trim();
   if (!NIK_REGEX.test(cleaned)) throw new Error("INVALID_NIK_FORMAT");

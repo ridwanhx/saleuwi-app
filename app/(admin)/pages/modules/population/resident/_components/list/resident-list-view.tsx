@@ -4,7 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { useState } from "react";
 import { useReferences } from "../../_hooks/use-references";
 import { useResidentFilters } from "../../_hooks/use-resident-filters";
-import { useResidents } from "../../_hooks/use-residents";
+import { useGroupedResidents } from "../../_hooks/use-residents";
 import type { Resident } from "../../_types/resident";
 import { ChangeStatusModal } from "../modals/change-status-modal";
 import { CreateResidentModal } from "../modals/create-resident-modal";
@@ -18,7 +18,7 @@ import { ResidentTable } from "./resident-table";
 /** Komposisi halaman daftar warga: state & logika ada di _hooks, tampilan di komponen anak. */
 export function ResidentListView() {
   const filters = useResidentFilters();
-  const data = useResidents(filters.params);
+  const data = useGroupedResidents(filters.params);
   const { references, reload: reloadReferences } = useReferences();
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -49,7 +49,7 @@ export function ResidentListView() {
     <div className="space-y-6">
       <ResidentListHeader
         loading={data.loading}
-        onRefresh={() => data.refresh(true)}
+        onRefresh={() => data.refresh()}
         onCreate={openCreate}
       />
 
@@ -68,7 +68,7 @@ export function ResidentListView() {
 
         <CardContent className="p-0">
           <ResidentTable
-            residents={data.residents}
+            groups={data.groups}
             loading={data.loading}
             hasActiveFilter={filters.hasActiveFilter}
             onEditOne={openEdit}

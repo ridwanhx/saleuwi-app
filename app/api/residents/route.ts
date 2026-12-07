@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { StatusWarga } from "@/app/generated/prisma/client";
 import { createWarga } from "@/services/resident/create-warga";
-import { retrieveWarga } from "@/services/resident/retrieve-warga";
+import { retrieveWarga, retrieveWargaGroupedByKk } from "@/services/resident/retrieve-warga";
 import { errorResponse } from "./_lib/errors";
 import { oneOf, parseCreateProfile } from "./_lib/parse";
-import { getScopeFilters, requirePermission } from "@/lib/authorize";
+import { getScopeFilters, hasPermission, requirePermission } from "@/lib/authorize";
 import prisma from "@/lib/prisma";
 
 export async function GET(req: Request) {
@@ -12,6 +12,7 @@ export async function GET(req: Request) {
     // RBAC Permission
     const { user, matchedRoles } = await requirePermission("residents:read");
     const scope = getScopeFilters(user, matchedRoles);
+    const maskNik = !hasPermission(user, "residents:read_sensitive");
 
     const { searchParams } = new URL(req.url);
 
@@ -23,15 +24,21 @@ export async function GET(req: Request) {
       );
     }
 
-    const result = await retrieveWarga({
+    const queryParams = {
       rtId: searchParams.get("rtId") || undefined,
       kkId: searchParams.get("kkId") || undefined,
       status: (statusParam as StatusWarga) || undefined,
       search: searchParams.get("search") || undefined,
       page: Number(searchParams.get("page")) || undefined,
       pageSize: Number(searchParams.get("pageSize")) || undefined,
+      maskNik,
       scope,
-    });
+    };
+
+    const grouped = searchParams.get("grouped") === "true";
+    const result = grouped
+      ? await retrieveWargaGroupedByKk(queryParams)
+      : await retrieveWarga(queryParams);
 
     return NextResponse.json(
       {

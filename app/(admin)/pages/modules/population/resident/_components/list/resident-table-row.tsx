@@ -22,17 +22,28 @@ const ACTION_DEFAULT = cn(ACTION_BASE, "hover:bg-muted hover:text-foreground");
 
 type ResidentTableRowProps = {
   resident: Resident;
+  nested?: boolean;
   onEdit: (resident: Resident) => void;
   onChangeStatus: (resident: Resident) => void;
 };
 
-export function ResidentTableRow({ resident, onEdit, onChangeStatus }: ResidentTableRowProps) {
+export function ResidentTableRow({
+  resident,
+  nested = false,
+  onEdit,
+  onChangeStatus,
+}: ResidentTableRowProps) {
   const detailHref = RESIDENT_ROUTES.detail(resident.id);
 
   return (
-    <tr className="border-b border-border last:border-0 hover:bg-muted/50">
-      <td className="px-4 py-3">
-        <div className="flex items-center gap-3">
+    <tr
+      className={cn(
+        "border-b border-border last:border-0 hover:bg-muted/50",
+        nested && "bg-muted/20",
+      )}
+    >
+      <td className={cn("px-4 py-3", nested && "pl-12")}>
+        <div className={cn("flex items-center gap-3", nested && "border-l-2 border-primary/30 pl-3")}>
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-linear-to-br from-sky-500 to-blue-600 text-white">
             <UserIcon className="h-5 w-5" />
           </div>

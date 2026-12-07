@@ -144,3 +144,15 @@ export type FeedbackBanner = {
   type: "success" | "error";
   text: string;
 };
+
+export type ResidentKkGroup = {
+  kkId: string;
+  noKk: string;
+  alamatJalan: string;
+  nomorRumah: string;
+  rt: { id: string; nomor: number; nama: string | null };
+  statusKk: string;
+  kepalaKeluarga: { id: string; namaLengkap: string } | null;
+  jumlahAnggota: number;
+  anggota: Resident[];
+};

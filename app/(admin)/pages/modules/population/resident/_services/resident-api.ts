@@ -5,6 +5,7 @@ import type {
   Resident,
   ResidentCreatePayload,
   ResidentEditData,
+  ResidentKkGroup,
   ResidentListParams,
   ResidentUpdatePayload,
   StatusChangePayload,
@@ -45,6 +46,10 @@ function toQuery(params: ResidentListParams): string {
 
 export const residentApi = {
   list: (params: ResidentListParams) => request<Resident[]>(`${BASE}?${toQuery(params)}`),
+  listGrouped(params: ResidentListParams): Promise<ApiResult<ResidentKkGroup[]>> {
+    const qs = toQuery(params);
+    return request<ResidentKkGroup[]>(`/api/residents?${qs}${qs ? "&" : ""}grouped=true`);
+  },
   detail: (id: string) => request<ResidentEditData>(byId(id)),
   create: (payload: ResidentCreatePayload) => request<unknown>(BASE, withJson("POST", payload)),
   update: (id: string, payload: ResidentUpdatePayload) =>
@@ -61,3 +66,4 @@ export const kkApi = {
   // ponytail: maks. 100 KK aktif (batas pageSize API). Ganti dengan pencarian bila satu RW punya lebih banyak.
   listActive: () => request<KkOption[]>(`${KK_BASE}?status=AKTIF&pageSize=100`),
 };
+
