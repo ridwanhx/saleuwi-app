@@ -15,7 +15,8 @@ export type PermissionCode =
   | "regions:manage"
   | "users:read"
   | "users:manage"
-  | "roles:assign";
+  | "roles:assign"
+  | "audit:read";
 
 export const ROLE_PERMISSIONS: Record<RoleCode, readonly PermissionCode[]> = {
   KETUA_RW: [
@@ -27,12 +28,14 @@ export const ROLE_PERMISSIONS: Record<RoleCode, readonly PermissionCode[]> = {
     "users:read",
     "users:manage",
     "roles:assign",
+    "audit:read",
   ],
   KETUA_RT: [
     "residents:read",
     "kk:read",
     "regions:read",
     "users:read",
+    "audit:read",
   ],
   BENDAHARA: [
     "residents:read", // terbatas untuk kebutuhan tagihan

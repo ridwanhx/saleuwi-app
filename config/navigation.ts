@@ -20,6 +20,7 @@ import {
   FolderOpen,
   MapPinned,
   UserRoundShield,
+  History,
 } from "lucide-react";
 
 export const navigation: NavGroup[] = [
@@ -213,6 +214,16 @@ export const navigation: NavGroup[] = [
         icon: PieChart,
       },
       { title: "Maps", href: "/modules/maps", icon: Map },
+    ],
+  },
+  {
+    label: "System",
+    items: [
+      {
+        title: "Activity Logs", // atau "Log Aktivitas"
+        href: "/pages/audit-logs",
+        icon: History,
+      },
     ],
   },
 ];
