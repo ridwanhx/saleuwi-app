@@ -128,6 +128,7 @@ model User {
   userRoles          UserRole[]
   berkasDiunggah     Berkas[]
   catatanStatusWarga WargaStatusHistory[]
+  auditLogs AuditLog[] @relation("AuditLogActor")
 
   warga Warga? @relation(fields: [wargaId], references: [id], onDelete: SetNull)
 
@@ -202,6 +203,7 @@ model Rw {
 
   userRoles UserRole[]
   rt        Rt[]
+  auditLogs AuditLog[]
 
   @@map("rw")
 }
@@ -218,6 +220,7 @@ model Rt {
   userRoles     UserRole[]
   settings      RtSetting[]
   kartuKeluarga KartuKeluarga[]
+  auditLogs AuditLog[]
 
   @@unique([rwId, nomor])
   @@map("rt")
@@ -392,4 +395,32 @@ model PenerimaBansos {
   @@unique([programBansosId, kkId, periodeMulai])
   @@index([kkId])
   @@map("penerima_bansos")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  actorId    String?  @map("actor_id") @db.Uuid
+  actorRole  String?  @map("actor_role") @db.VarChar(30)
+  rwId       String?  @map("rw_id") @db.Uuid
+  rtId       String?  @map("rt_id") @db.Uuid
+  aksi       String   @db.VarChar(60)
+  entitas    String   @db.VarChar(60)
+  entitasId  String?  @map("entitas_id") @db.VarChar(64)
+  ringkasan  String?  @db.Text
+  dataLama   Json?    @map("data_lama") @db.JsonB
+  dataBaru   Json?    @map("data_baru") @db.JsonB
+  ipAddress  String?  @map("ip_address") @db.VarChar(45)
+  userAgent  String?  @map("user_agent") @db.Text
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  actor User? @relation("AuditLogActor", fields: [actorId], references: [id], onDelete: SetNull)
+  rw    Rw?   @relation(fields: [rwId], references: [id], onDelete: SetNull)
+  rt    Rt?   @relation(fields: [rtId], references: [id], onDelete: SetNull)
+
+  @@index([entitas, entitasId])
+  @@index([actorId, createdAt(sort: Desc)])
+  @@index([rtId, createdAt(sort: Desc)])
+  @@index([rwId, createdAt(sort: Desc)])
+  @@index([createdAt(sort: Desc)])
+  @@map("audit_logs")
 }

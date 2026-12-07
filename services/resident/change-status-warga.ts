@@ -1,6 +1,7 @@
 import { HubunganKeluarga, StatusWarga } from "@/app/generated/prisma/enums";
 import { normalizeDate, normalizeOptionalText } from "../civil-registry/_lib";
 import prisma from "@/lib/prisma";
+import { recordAuditLog } from "@/services/audit.service";
 import { assertKkAktif, assertNoActiveHead, STATUS_AKTIF, STATUS_KELUAR } from "./_lib";
 
 export async function changeStatusWarga(
@@ -13,6 +14,11 @@ export async function changeStatusWarga(
     alamatTujuan?: string | null; // untuk PINDAH
     berkasId?: string | null; // surat pindah / akta kematian
     kepalaBaruId?: string; // anggota KK yang sama, wajib bila kepala keluarga keluar
+  },
+  auditContext?: {
+    actorRole?: string | null;
+    ipAddress?: string | null;
+    userAgent?: string | null;
   }
 ) {
   const wargaId = id.trim();
@@ -26,7 +32,18 @@ export async function changeStatusWarga(
 
   const warga = await prisma.warga.findUnique({
     where: { id: wargaId },
-    select: { kkId: true, status: true, hubunganKeluarga: true },
+    select: {
+      kkId: true,
+      namaLengkap: true,
+      status: true,
+      hubunganKeluarga: true,
+      kartuKeluarga: {
+        select: {
+          rtId: true,
+          rt: { select: { rwId: true } },
+        },
+      },
+    },
   });
   if (!warga) throw new Error("WARGA_NOT_FOUND");
   if (warga.status === StatusWarga.MENINGGAL) throw new Error("WARGA_DECEASED");
@@ -64,8 +81,7 @@ export async function changeStatusWarga(
       if (promoted.count !== 1) throw new Error("KEPALA_BARU_INVALID"); // rollback otomatis
     }
 
-    // ponytail: event warga.status_changed (PRD bag. 8) belum ada konsumen; panggil hook modul iuran di sini nanti.
-    return await tx.warga.update({
+    const updated = await tx.warga.update({
       where: { id: wargaId },
       data: {
         status: payload.status,
@@ -86,5 +102,30 @@ export async function changeStatusWarga(
       },
       select: { id: true, kkId: true, status: true, statusSejak: true, hubunganKeluarga: true },
     });
+
+    await recordAuditLog(tx, {
+      actorId: dicatatOleh,
+      actorRole: auditContext?.actorRole ?? null,
+      rwId: warga.kartuKeluarga.rt.rwId,
+      rtId: warga.kartuKeluarga.rtId,
+      aksi: "WARGA_STATUS_CHANGED",
+      entitas: "warga",
+      entitasId: updated.id,
+      ringkasan: `Status ${warga.namaLengkap} diubah dari ${warga.status} menjadi ${updated.status}`,
+      dataLama: {
+        status: warga.status,
+        hubunganKeluarga: warga.hubunganKeluarga,
+      },
+      dataBaru: {
+        status: updated.status,
+        hubunganKeluarga: updated.hubunganKeluarga,
+        tanggalEfektif: tanggalEfektif.toISOString(),
+        ...(mustReplaceHead ? { kepalaBaruId: payload.kepalaBaruId } : {}),
+      },
+      ipAddress: auditContext?.ipAddress ?? null,
+      userAgent: auditContext?.userAgent ?? null,
+    });
+
+    return updated;
   });
 }
