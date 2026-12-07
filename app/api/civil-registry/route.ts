@@ -67,6 +67,10 @@ export async function POST(req: Request) {
     const created = await createKartuKeluarga({
       ...body,
       rtId,
+      tanggalTerdaftar: new Date(body.tanggalTerdaftar),
+      tanggalDikeluarkan: body.tanggalDikeluarkan
+        ? new Date(body.tanggalDikeluarkan)
+        : null,
     });
 
     return NextResponse.json(

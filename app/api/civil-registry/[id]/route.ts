@@ -74,7 +74,11 @@ export async function PATCH(req: Request, context: RouteContext) {
           }
         : {}),
       ...(body.tanggalTerdaftar !== undefined
-        ? { tanggalTerdaftar: new Date(body.tanggalTerdaftar) }
+        ? {
+            tanggalTerdaftar: body.tanggalTerdaftar
+              ? new Date(body.tanggalTerdaftar)
+              : new Date("invalid"),
+          }
         : {}),
     });
 

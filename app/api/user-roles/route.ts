@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { assignUserRole } from "@/services/user-role/assign-user-role";
 import { retrieveUserRoles } from "@/services/user-role/retrieve-user-role";
 import { ERROR_RESPONSE_MAP } from "./_lib";
-import { hasPermission, requirePermission } from "@/lib/authorize";
+import { getScopeFilters, hasPermission, requirePermission } from "@/lib/authorize";
 import { getUserTargetScopes } from "@/services/user/_lib";
 import prisma from "@/lib/prisma";
 
@@ -25,7 +25,7 @@ function mapServiceError(error: unknown, fallbackMessage: string) {
 
 export async function GET(req: Request) {
   try {
-    const { user: actor } = await requirePermission("users:read");
+    const { user: actor, matchedRoles } = await requirePermission("users:read");
     const { searchParams } = new URL(req.url);
     const userId = searchParams.get("userId")?.trim() ?? "";
     const onlyActive = searchParams.get("onlyActive") === "true";
@@ -39,13 +39,19 @@ export async function GET(req: Request) {
 
     const targetScopes = await getUserTargetScopes(userId);
     if (!targetScopes) {
-      return NextResponse.json({
-        status: false,
-        message: "User tidak ditemukan"
-      }, { status: 404 });
+      return NextResponse.json(
+        { status: false, message: "User tidak ditemukan" },
+        { status: 404 }
+      );
     }
 
-    if (!targetScopes.some((s) => hasPermission(actor, "users:read", s))) {
+    const isUnassignedUser = targetScopes.length === 0;
+    const isRwActor = getScopeFilters(actor, matchedRoles).rwIds.length > 0;
+
+    if (
+      !(isUnassignedUser && isRwActor) &&
+      !targetScopes.some((s) => hasPermission(actor, "users:read", s))
+    ) {
       throw new Error("FORBIDDEN");
     }
 
@@ -61,7 +67,7 @@ export async function GET(req: Request) {
     );
   } catch (error) {
     console.error("Error GET /api/user-roles:", error);
-    return mapServiceError(error, "Terjadi kesalahan saat mengambil data role user");
+    return mapServiceError(error, "Gagal mengambil data role user");
   }
 }
 

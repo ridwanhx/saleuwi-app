@@ -9,29 +9,38 @@ export async function retrieveUserRoleOptions(scope?: RoleOptionsScope) {
   const userWhere: Prisma.UserWhereInput = {
     deletedAt: null,
     status: StatusUser.AKTIF,
-    ...(scope ? {
-      OR: [
-        ...(scope.rwIds.length > 0
-          ? [
-            { warga: { kartuKeluarga: { rt: { rwId: { in: scope.rwIds } } } } },
-            {
-              userRoles: {
-                some: {
-                  isAktif: true,
-                  OR: [
-                    { rwId: { in: scope.rwIds } },
-                    { rt: { rwId: { in: scope.rwIds } } },
-                  ],
-                },
-              },
-            },
-          ]
-          : []),
-        ...(scope.rtIds.length > 0
-          ? [{ warga: { kartuKeluarga: { rtId: { in: scope.rtIds } } } }]
-          : []),
-      ],
-    } : {}),
+    ...(scope
+      ? {
+          OR: [
+            ...(scope.rwIds.length > 0
+              ? [
+                  { warga: { kartuKeluarga: { rt: { rwId: { in: scope.rwIds } } } } },
+                  {
+                    userRoles: {
+                      some: {
+                        isAktif: true,
+                        OR: [
+                          { rwId: { in: scope.rwIds } },
+                          { rt: { rwId: { in: scope.rwIds } } },
+                        ],
+                      },
+                    },
+                  },
+                  // User baru tanpa wargaId dan tanpa role aktif tetap bisa dipilih Ketua RW
+                  {
+                    AND: [
+                      { wargaId: null },
+                      { userRoles: { none: { isAktif: true } } },
+                    ],
+                  },
+                ]
+              : []),
+            ...(scope.rtIds.length > 0
+              ? [{ warga: { kartuKeluarga: { rtId: { in: scope.rtIds } } } }]
+              : []),
+          ],
+        }
+      : {}),
   };
 
   const rwWhere: Prisma.RwWhereInput = scope
@@ -39,7 +48,7 @@ export async function retrieveUserRoleOptions(scope?: RoleOptionsScope) {
       ? { id: { in: scope.rwIds } }
       : { id: "__none__" }
     : {};
-  
+
   const rtWhere: Prisma.RtWhereInput = scope
     ? {
         OR: [
@@ -48,7 +57,7 @@ export async function retrieveUserRoleOptions(scope?: RoleOptionsScope) {
         ],
       }
     : {};
-  
+
   const [users, roles, rws, rts] = await Promise.all([
     prisma.user.findMany({
       where: userWhere,

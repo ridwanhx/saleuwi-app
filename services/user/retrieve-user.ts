@@ -28,6 +28,13 @@ export async function retrieveUsers(options?: {
               ],
             },
           },
+        },
+        // User baru tanpa wargaId dan tanpa role aktif tetap terlihat oleh Ketua RW
+        {
+          AND: [
+            { wargaId: null },
+            { userRoles: { none: { isAktif: true } } },
+          ],
         }
       );
     }

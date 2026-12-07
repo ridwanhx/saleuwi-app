@@ -33,16 +33,24 @@ type ResidentFormModalProps = {
   mode: FormMode;
   title: string;
   description: string;
-  /** Prefix id form & input, mis. "create-resident" -> id="create-resident-nik". */
   idPrefix: string;
   labels: { cancel: string; submit: string; submitting: string };
   form: ResidentFormState;
   references: ReferencesState;
-  /** Hanya saat tambah: pilihan Kartu Keluarga aktif. */
   kkOptions?: KkOption[];
-  /** Data awal sedang dimuat (edit). */
   loading?: boolean;
 };
+
+function FormSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="space-y-3">
+      <h3 className="border-b border-border/60 pb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        {title}
+      </h3>
+      <div className="grid gap-3.5 sm:grid-cols-2">{children}</div>
+    </section>
+  );
+}
 
 export function ResidentFormModal({
   open,
@@ -68,7 +76,6 @@ export function ResidentFormModal({
     onClose();
   };
 
-  // Props umum tiap kontrol: id, nilai, disabled, onChange (satu cast untuk semua field).
   const bind = (name: keyof ResidentFormValues) => ({
     id: `${idPrefix}-${name}`,
     value: values[name],
@@ -77,12 +84,18 @@ export function ResidentFormModal({
       setField(name, e.target.value as never),
   });
 
-  const field = (name: keyof ResidentFormValues, label: string, control: ReactNode, className?: string) => (
-    <div className={cn("space-y-1.5", className)}>
-      <label htmlFor={`${idPrefix}-${name}`} className="text-sm font-medium">
+  const field = (
+    name: keyof ResidentFormValues,
+    label: string,
+    control: ReactNode,
+    options?: { className?: string; hint?: string }
+  ) => (
+    <div className={cn("space-y-1.5", options?.className)}>
+      <label htmlFor={`${idPrefix}-${name}`} className="block text-sm font-medium leading-none">
         {label}
       </label>
       {control}
+      {options?.hint && <p className="text-xs text-muted-foreground">{options.hint}</p>}
     </div>
   );
 
@@ -98,7 +111,7 @@ export function ResidentFormModal({
   );
 
   const kkLabel = (kk: KkOption) =>
-    `${kk.noKk} — ${kk.kepalaKeluarga?.namaLengkap ?? "Belum ada kepala keluarga"} · ${kk.alamatJalan} No. ${kk.nomorRumah}`;
+    `${kk.noKk} – ${kk.kepalaKeluarga?.namaLengkap ?? "Belum ada kepala keluarga"} · ${kk.alamatJalan} No. ${kk.nomorRumah}`;
 
   return (
     <Modal
@@ -119,101 +132,121 @@ export function ResidentFormModal({
     >
       <form
         id={formId}
-        className="grid max-h-[60vh] gap-4 overflow-y-auto pr-1 sm:grid-cols-2"
+        className="max-h-[65vh] space-y-6 overflow-y-auto px-1 py-1"
         onSubmit={form.handleSubmit}
       >
-        <div className="sm:col-span-2">
-          <FormError message={form.error} />
-        </div>
+        <FormError message={form.error} />
 
-        {isCreate &&
-          field(
-            "kkId",
-            "Kartu Keluarga",
-            select("kkId", kkOptions.map((kk) => ({ value: kk.id, label: kkLabel(kk) })), "Pilih Kartu Keluarga"),
-            "sm:col-span-2",
+        {loading && (
+          <div className="rounded-md border border-border/60 bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+            Memuat data warga...
+          </div>
+        )}
+
+        <FormSection title="Identitas Pribadi">
+          {isCreate &&
+            field(
+              "kkId",
+              "Kartu Keluarga",
+              select(
+                "kkId",
+                kkOptions.map((kk) => ({ value: kk.id, label: kkLabel(kk) })),
+                "Pilih Kartu Keluarga"
+              ),
+              { className: "sm:col-span-2" }
+            )}
+
+          {field(
+            "nik",
+            "NIK",
+            <Input
+              {...bind("nik")}
+              inputMode="numeric"
+              maxLength={16}
+              placeholder={isCreate ? "16 digit NIK" : "Kosongkan jika tidak diubah"}
+            />,
+            !isCreate ? { hint: "NIK tersimpan disamarkan. Isi 16 digit hanya jika ingin mengganti." } : undefined
           )}
 
-        {field(
-          "nik",
-          isCreate ? "NIK" : "NIK (kosongkan bila tidak diubah)",
-          <Input
-            {...bind("nik")}
-            inputMode="numeric"
-            maxLength={16}
-            placeholder={isCreate ? "16 digit NIK" : "NIK tersimpan tidak ditampilkan"}
-          />,
-        )}
-        {field(
-          "namaLengkap",
-          "Nama Lengkap",
-          <Input {...bind("namaLengkap")} maxLength={150} placeholder="Nama sesuai KK" />,
-        )}
+          {field(
+            "namaLengkap",
+            "Nama Lengkap",
+            <Input {...bind("namaLengkap")} maxLength={150} placeholder="Nama sesuai KK" />
+          )}
 
-        {field("jenisKelamin", "Jenis Kelamin", select("jenisKelamin", fromConst(JENIS_KELAMIN_OPTIONS)))}
-        {field("golonganDarah", "Golongan Darah", select("golonganDarah", fromConst(GOLONGAN_DARAH_OPTIONS), "-"))}
+          {field(
+            "tempatLahir",
+            "Tempat Lahir",
+            <Input {...bind("tempatLahir")} maxLength={100} placeholder="Kota/kabupaten lahir" />
+          )}
 
-        {field(
-          "tempatLahir",
-          "Tempat Lahir",
-          <Input {...bind("tempatLahir")} maxLength={100} placeholder="Kota/kabupaten lahir" />,
-        )}
-        {field(
-          "tanggalLahir",
-          "Tanggal Lahir",
-          <Input {...bind("tanggalLahir")} type="date" max={todayInput()} />,
-        )}
+          {field(
+            "tanggalLahir",
+            "Tanggal Lahir",
+            <Input {...bind("tanggalLahir")} type="date" max={todayInput()} />
+          )}
 
-        {field("agamaId", "Agama", select("agamaId", fromRef(references.agama), "Pilih agama"))}
-        {field("pendidikanId", "Pendidikan", select("pendidikanId", fromRef(references.pendidikan), "-"))}
-        {field("pekerjaanId", "Pekerjaan", select("pekerjaanId", fromRef(references.pekerjaan), "-"))}
-        {field("noHp", "No. HP", <Input {...bind("noHp")} type="tel" maxLength={20} placeholder="08xxxxxxxxxx" />)}
+          {field("jenisKelamin", "Jenis Kelamin", select("jenisKelamin", fromConst(JENIS_KELAMIN_OPTIONS)))}
 
-        {field(
-          "statusPerkawinan",
-          "Status Perkawinan",
-          select("statusPerkawinan", fromConst(STATUS_PERKAWINAN_OPTIONS)),
-        )}
-        {field("tanggalPerkawinan", "Tanggal Perkawinan", <Input {...bind("tanggalPerkawinan")} type="date" />)}
+          {field("golonganDarah", "Golongan Darah", select("golonganDarah", fromConst(GOLONGAN_DARAH_OPTIONS), "-"))}
+        </FormSection>
 
-        {field(
-          "hubunganKeluarga",
-          "Hubungan dalam Keluarga",
-          select("hubunganKeluarga", fromConst(HUBUNGAN_KELUARGA_OPTIONS)),
-        )}
-        {field(
-          "kewarganegaraan",
-          "Kewarganegaraan",
-          select("kewarganegaraan", fromConst(KEWARGANEGARAAN_OPTIONS)),
-        )}
+        <FormSection title="Sosial, Pendidikan & Kontak">
+          {field("agamaId", "Agama", select("agamaId", fromRef(references.agama), "Pilih agama"))}
+          {field("pendidikanId", "Pendidikan", select("pendidikanId", fromRef(references.pendidikan), "-"))}
+          {field("pekerjaanId", "Pekerjaan", select("pekerjaanId", fromRef(references.pekerjaan), "-"))}
+          {field("noHp", "No. HP", <Input {...bind("noHp")} type="tel" maxLength={20} placeholder="08xxxxxxxxxx" />)}
+        </FormSection>
 
-        {values.kewarganegaraan === "WNA" && (
-          <>
-            {field("noPaspor", "No. Paspor", <Input {...bind("noPaspor")} maxLength={30} />)}
-            {field("noKitap", "No. KITAP", <Input {...bind("noKitap")} maxLength={30} />)}
-          </>
-        )}
+        <FormSection title="Keluarga & Status Kependudukan">
+          {field(
+            "hubunganKeluarga",
+            "Hubungan dalam Keluarga",
+            select("hubunganKeluarga", fromConst(HUBUNGAN_KELUARGA_OPTIONS))
+          )}
 
-        {field("namaAyah", "Nama Ayah", <Input {...bind("namaAyah")} maxLength={150} />)}
-        {field("namaIbu", "Nama Ibu", <Input {...bind("namaIbu")} maxLength={150} />)}
+          {field(
+            "kewarganegaraan",
+            "Kewarganegaraan",
+            select("kewarganegaraan", fromConst(KEWARGANEGARAAN_OPTIONS))
+          )}
 
-        {isCreate && (
-          <>
-            {field(
-              "status",
-              "Status Tinggal",
-              select("status", fromConst(STATUS_OPTIONS.filter((s) => isActiveStatus(s.id)))),
-            )}
-            {field("statusSejak", "Berlaku Sejak", <Input {...bind("statusSejak")} type="date" />)}
-          </>
-        )}
+          {values.kewarganegaraan === "WNA" && (
+            <>
+              {field("noPaspor", "No. Paspor", <Input {...bind("noPaspor")} maxLength={30} />)}
+              {field("noKitap", "No. KITAP", <Input {...bind("noKitap")} maxLength={30} />)}
+            </>
+          )}
+
+          {field(
+            "statusPerkawinan",
+            "Status Perkawinan",
+            select("statusPerkawinan", fromConst(STATUS_PERKAWINAN_OPTIONS))
+          )}
+
+          {field("tanggalPerkawinan", "Tanggal Perkawinan", <Input {...bind("tanggalPerkawinan")} type="date" />)}
+
+          {field("namaAyah", "Nama Ayah", <Input {...bind("namaAyah")} maxLength={150} />)}
+          {field("namaIbu", "Nama Ibu", <Input {...bind("namaIbu")} maxLength={150} />)}
+
+          {isCreate && (
+            <>
+              {field(
+                "status",
+                "Status Tinggal",
+                select("status", fromConst(STATUS_OPTIONS.filter((s) => isActiveStatus(s.id))))
+              )}
+              {field("statusSejak", "Berlaku Sejak", <Input {...bind("statusSejak")} type="date" />)}
+            </>
+          )}
+        </FormSection>
 
         {references.agama.length === 0 && (
           <p
             role={references.error ? "alert" : undefined}
             className={cn(
-              "text-xs sm:col-span-2",
-              references.error ? "text-destructive" : "text-muted-foreground",
+              "text-xs",
+              references.error ? "text-destructive" : "text-muted-foreground"
             )}
           >
             {references.error ??
