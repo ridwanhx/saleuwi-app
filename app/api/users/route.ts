@@ -5,6 +5,7 @@ import { getScopeFilters, requirePermission } from "@/lib/authorize";
 import { createUser } from "@/services/user/create-user";
 import { retrieveUsers } from "@/services/user/retrieve-user";
 import { userErrorResponse } from "./_lib/errors";
+import bcrypt from "bcryptjs";
 
 export async function GET(req: Request) {
   try {
@@ -27,13 +28,11 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    // Hanya role dengan users:manage (KETUA_RW) yang bisa lanjut
     await requirePermission("users:manage");
 
     const body = await req.json();
     const wargaId = body.wargaId ? String(body.wargaId).trim() : null;
 
-    // Jika user ditautkan ke wargaId, pastikan warga tersebut berada di wilayah RW pengelola
     if (wargaId) {
       const warga = await prisma.warga.findUnique({
         where: { id: wargaId },
@@ -47,6 +46,15 @@ export async function POST(req: Request) {
       });
     }
 
+    const rawPassword = typeof body.password === "string" ? body.password.trim() : "";
+    if (rawPassword && rawPassword.length < 8) {
+      return NextResponse.json(
+        { status: false, message: "Password minimal 8 karakter" },
+        { status: 400 }
+      );
+    }
+    const passwordHash = rawPassword ? await bcrypt.hash(rawPassword, 12) : null;
+
     const status = Object.values(StatusUser).includes(body.status as StatusUser)
       ? (body.status as StatusUser)
       : undefined;
@@ -56,7 +64,7 @@ export async function POST(req: Request) {
       email: body.email,
       noHp: body.noHp,
       wargaId,
-      passwordHash: body.passwordHash,
+      passwordHash,
       status,
     });
 

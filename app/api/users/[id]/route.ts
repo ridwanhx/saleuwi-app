@@ -7,6 +7,7 @@ import { softDeleteUser } from "@/services/user/delete-user";
 import { retrieveUserById } from "@/services/user/retrieve-user-by-id";
 import { updateUser } from "@/services/user/update-user";
 import { userErrorResponse } from "../_lib/errors";
+import bcrypt from "bcryptjs";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -68,9 +69,21 @@ export async function PATCH(req: Request, context: RouteContext) {
     if (hasOwn("email")) payload.email = body.email;
     if (hasOwn("noHp")) payload.noHp = body.noHp;
     if (hasOwn("wargaId")) payload.wargaId = body.wargaId;
-    if (hasOwn("passwordHash")) payload.passwordHash = body.passwordHash;
     if (hasOwn("status") && Object.values(StatusUser).includes(body.status as StatusUser)) {
       payload.status = body.status;
+    }
+
+    if (hasOwn("password")) {
+      const rawPassword = typeof body.password === "string" ? body.password.trim() : "";
+      if (rawPassword) {
+        if (rawPassword.length < 8) {
+          return NextResponse.json(
+            { status: false, message: "Password minimal 8 karakter" },
+            { status: 400 }
+          );
+        }
+        payload.passwordHash = await bcrypt.hash(rawPassword, 12);
+      }
     }
 
     const updated = await updateUser(id, payload);
