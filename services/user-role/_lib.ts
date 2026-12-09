@@ -114,7 +114,12 @@ export async function resolveScopeIds(params: {
   return { rwId: null, rtId: null };
 }
 
-export const SINGLE_HOLDER_ROLES = new Set(["KETUA_RW", "KETUA_RT"]);
+export const SINGLE_HOLDER_ROLES = new Set([
+  "KETUA_RW",
+  "KETUA_RT",
+  "BENDAHARA",
+  "SEKRETARIS"
+]);
 
 export async function hasPositionOverlap(
   tx: Prisma.TransactionClient,
