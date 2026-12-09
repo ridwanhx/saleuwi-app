@@ -1,3 +1,4 @@
+import { extractAuditContext } from "@/lib/audit-context";
 import { getScopeFilters, hasPermission, requirePermission } from "@/lib/authorize";
 import prisma from "@/lib/prisma";
 import { deleteRw } from "@/services/region/rw/delete-rw";
@@ -26,16 +27,20 @@ export const PATCH = (req: Request, { params }: RouteContext) =>
   respond("PATCH /api/regions/rw/[id]", "Data RW berhasil diperbarui", async () => {
     const { id } = await params;
     const rwId = id.trim();
-    await requirePermission("regions:manage", { rwId });
+    const { user, matchedRoles } = await requirePermission("regions:manage", { rwId });
 
-    return updateRw(rwId, strings(await req.json(), RW_FIELDS));
+    return updateRw(
+      rwId,
+      strings(await req.json(), RW_FIELDS),
+      extractAuditContext(req, user, matchedRoles)
+    );
   });
 
-export const DELETE = (_req: Request, { params }: RouteContext) =>
+export const DELETE = (req: Request, { params }: RouteContext) =>
   respond("DELETE /api/regions/rw/[id]", "Data RW berhasil dihapus", async () => {
     const { id } = await params;
     const rwId = id.trim();
-    await requirePermission("regions:manage", { rwId });
+    const { user, matchedRoles } = await requirePermission("regions:manage", { rwId });
 
-    return deleteRw(rwId);
+    return deleteRw(rwId, extractAuditContext(req, user, matchedRoles));
   });

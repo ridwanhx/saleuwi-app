@@ -1,4 +1,5 @@
 import type { Prisma } from "@/app/generated/prisma/client";
+import { extractAuditContext } from "@/lib/audit-context";
 import { requirePermission } from "@/lib/authorize";
 import prisma from "@/lib/prisma";
 import { upsertRtSetting } from "@/services/region/rt/upsert-rt-setting";
@@ -17,14 +18,20 @@ export const PUT = (req: Request, { params }: RouteContext) =>
     });
     if (!existing) throw new Error("RT_NOT_FOUND");
 
-    await requirePermission("regions:manage", { rtId: existing.id, rwId: existing.rwId });
+    const { user, matchedRoles } = await requirePermission("regions:manage", {
+      rtId: existing.id,
+      rwId: existing.rwId,
+    });
 
     const body = await req.json();
     if (body.nilai === undefined) throw new Error("SETTING_VALUE_REQUIRED");
 
-    return upsertRtSetting({
-      rtId,
-      kunci: String(body.kunci ?? ""),
-      nilai: body.nilai as Prisma.InputJsonValue,
-    });
+    return upsertRtSetting(
+      {
+        rtId,
+        kunci: String(body.kunci ?? ""),
+        nilai: body.nilai as Prisma.InputJsonValue,
+      },
+      extractAuditContext(req, user, matchedRoles)
+    );
   });

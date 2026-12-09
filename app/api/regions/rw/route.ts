@@ -1,7 +1,8 @@
+import { extractAuditContext } from "@/lib/audit-context";
+import { getScopeFilters, requirePermission } from "@/lib/authorize";
 import { createRw } from "@/services/region/rw/create-rw";
 import { retrieveRws } from "@/services/region/rw/retrieve-rw";
-import { respond, strings, RW_FIELDS } from "../_lib";
-import { getScopeFilters, requirePermission } from "@/lib/authorize";
+import { respond, RW_FIELDS, strings } from "../_lib";
 
 export async function GET() {
   return respond("GET /api/regions/rw", "Berhasil mengambil data RW", async () => {
@@ -16,8 +17,11 @@ export async function POST(req: Request) {
     "POST /api/regions/rw",
     "Data RW berhasil ditambahkan",
     async () => {
-      await requirePermission("regions:manage");
-      return createRw(strings(await req.json(), RW_FIELDS, ""));
+      const { user, matchedRoles } = await requirePermission("regions:manage");
+      return createRw(
+        strings(await req.json(), RW_FIELDS, ""),
+        extractAuditContext(req, user, matchedRoles)
+      );
     },
     201
   );

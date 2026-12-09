@@ -1,3 +1,4 @@
+import { extractAuditContext } from "@/lib/audit-context";
 import { requirePermission } from "@/lib/authorize";
 import prisma from "@/lib/prisma";
 import { deleteRt } from "@/services/region/rt/delete-rt";
@@ -29,7 +30,10 @@ export const PATCH = (req: Request, { params }: RouteContext) =>
     });
     if (!existing) throw new Error("RT_NOT_FOUND");
 
-    await requirePermission("regions:manage", { rtId: existing.id, rwId: existing.rwId });
+    const { user, matchedRoles } = await requirePermission("regions:manage", {
+      rtId: existing.id,
+      rwId: existing.rwId,
+    });
 
     const body = await req.json();
     if (body.rwId !== undefined) {
@@ -38,14 +42,18 @@ export const PATCH = (req: Request, { params }: RouteContext) =>
       await requirePermission("regions:manage", { rwId: nextRwId });
     }
 
-    return updateRt(rtId, {
-      ...(body.rwId !== undefined && { rwId: String(body.rwId) }),
-      ...(body.nomor !== undefined && { nomor: parseNomor(body.nomor) }),
-      ...(body.nama !== undefined && { nama: body.nama === null ? null : String(body.nama) }),
-    });
+    return updateRt(
+      rtId,
+      {
+        ...(body.rwId !== undefined && { rwId: String(body.rwId) }),
+        ...(body.nomor !== undefined && { nomor: parseNomor(body.nomor) }),
+        ...(body.nama !== undefined && { nama: body.nama === null ? null : String(body.nama) }),
+      },
+      extractAuditContext(req, user, matchedRoles)
+    );
   });
 
-export const DELETE = (_req: Request, { params }: RouteContext) =>
+export const DELETE = (req: Request, { params }: RouteContext) =>
   respond("DELETE /api/regions/rt/[id]", "Data RT berhasil dihapus", async () => {
     await requirePermission("regions:manage");
 
@@ -58,7 +66,10 @@ export const DELETE = (_req: Request, { params }: RouteContext) =>
     });
     if (!existing) throw new Error("RT_NOT_FOUND");
 
-    await requirePermission("regions:manage", { rtId: existing.id, rwId: existing.rwId });
+    const { user, matchedRoles } = await requirePermission("regions:manage", {
+      rtId: existing.id,
+      rwId: existing.rwId,
+    });
 
-    return deleteRt(rtId);
+    return deleteRt(rtId, extractAuditContext(req, user, matchedRoles));
   });
