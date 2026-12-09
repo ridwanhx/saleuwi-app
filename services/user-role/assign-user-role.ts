@@ -1,5 +1,5 @@
 import prisma from "@/lib/prisma";
-import { activeDuring, hasOverlap, normalizeDate, normalizeUuid, resolveScopeIds, SERIALIZABLE, USER_ROLE_SELECT } from "./_lib";
+import { activeDuring, hasOverlap, hasPositionOverlap, normalizeDate, normalizeUuid, resolveScopeIds, SERIALIZABLE, SINGLE_HOLDER_ROLES, USER_ROLE_SELECT } from "./_lib";
 import { StatusUser } from "@/app/generated/prisma/enums";
 
 export async function assignUserRole(payload: {
@@ -38,7 +38,7 @@ export async function assignUserRole(payload: {
 
   const role = await prisma.role.findUnique({
     where: { id: payload.roleId },
-    select: { id: true, levelScope: true },
+    select: { id: true, kode: true, levelScope: true },
   });
   if (!role) throw new Error("ROLE_NOT_FOUND");
 
@@ -50,22 +50,29 @@ export async function assignUserRole(payload: {
   const scope = { userId, roleId: role.id, rwId, rtId };
 
   return prisma.$transaction(async (tx) => {
+    const isSingleHolder = SINGLE_HOLDER_ROLES.has(role.kode ?? "");
+
     if (payload.deactivatePreviousSameRole) {
-      // Hanya role yang periodenya masih berjalan pada saat berlakuMulai;
-      // role dengan berlakuSampai lebih awal tidak boleh diperpanjang.
       await tx.userRole.updateMany({
         where: {
-          ...scope,
+          ...(isSingleHolder ? { roleId: role.id, rwId, rtId } : scope),
           isAktif: true,
           berlakuMulai: { lte: berlakuMulai },
           ...activeDuring(berlakuMulai),
         },
-        data: { isAktif: false, berlakuSampai: berlakuMulai },
+        data: { isAktif: false },
       });
     }
 
     if (await hasOverlap(tx, scope, berlakuMulai, berlakuSampai)) {
       throw new Error("USER_ROLE_OVERLAP");
+    }
+
+    if (
+      isSingleHolder &&
+      (await hasPositionOverlap(tx, { roleId: role.id, rwId, rtId }, berlakuMulai, berlakuSampai))
+    ) {
+      throw new Error("POSITION_ALREADY_OCCUPIED");
     }
 
     return tx.userRole.create({

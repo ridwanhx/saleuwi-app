@@ -69,4 +69,9 @@ export const ERROR_RESPONSE_MAP: Record<
     status: 409,
     message: "Role ini sudah dicabut sebelumnya",
   },
+
+  POSITION_ALREADY_OCCUPIED: {
+    message: "Posisi Ketua RW/RT pada wilayah dan periode ini sudah diisi oleh pengurus aktif lain.",
+    status: 409,
+  },
 };

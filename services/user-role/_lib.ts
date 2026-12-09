@@ -113,3 +113,27 @@ export async function resolveScopeIds(params: {
   // karena tidak divalidasi keberadaannya (akan memicu error FK di DB).
   return { rwId: null, rtId: null };
 }
+
+export const SINGLE_HOLDER_ROLES = new Set(["KETUA_RW", "KETUA_RT"]);
+
+export async function hasPositionOverlap(
+  tx: Prisma.TransactionClient,
+  scope: { roleId: number; rwId: string | null; rtId: string | null },
+  start: Date,
+  end: Date | null,
+  excludeId?: string
+): Promise<boolean> {
+  const found = await tx.userRole.findFirst({
+    where: {
+      roleId: scope.roleId,
+      rwId: scope.rwId,
+      rtId: scope.rtId,
+      isAktif: true,
+      ...(excludeId && { NOT: { id: excludeId } }),
+      ...(end && { berlakuMulai: { lte: end } }),
+      ...activeDuring(start),
+    },
+    select: { id: true },
+  });
+  return Boolean(found);
+}

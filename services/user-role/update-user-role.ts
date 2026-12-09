@@ -1,5 +1,5 @@
 import prisma from "@/lib/prisma";
-import { hasOverlap, normalizeDate, normalizeUuid, resolveScopeIds, SERIALIZABLE, USER_ROLE_SELECT } from "./_lib";
+import { hasOverlap, hasPositionOverlap, normalizeDate, normalizeUuid, resolveScopeIds, SERIALIZABLE, SINGLE_HOLDER_ROLES, USER_ROLE_SELECT } from "./_lib";
 import { LevelScope } from "@/app/generated/prisma/enums";
 
 export async function updateUserRole(
@@ -24,7 +24,7 @@ export async function updateUserRole(
       berlakuMulai: true,
       berlakuSampai: true,
       isAktif: true,
-      role: { select: { levelScope: true } },
+      role: { select: { kode: true, levelScope: true } },
     },
   });
   if (!existing) throw new Error("USER_ROLE_NOT_FOUND");
@@ -69,17 +69,31 @@ export async function updateUserRole(
   const isAktif = payload.isAktif ?? existing.isAktif;
 
   return prisma.$transaction(async (tx) => {
-    if (
-      isAktif &&
-      (await hasOverlap(
-        tx,
-        { userId: existing.userId, roleId: existing.roleId, rwId, rtId },
-        berlakuMulai,
-        berlakuSampai,
-        id
-      ))
-    ) {
-      throw new Error("USER_ROLE_OVERLAP");
+    if (isAktif) {
+      if (
+        await hasOverlap(
+          tx,
+          { userId: existing.userId, roleId: existing.roleId, rwId, rtId },
+          berlakuMulai,
+          berlakuSampai,
+          id
+        )
+      ) {
+        throw new Error("USER_ROLE_OVERLAP");
+      }
+
+      if (
+        SINGLE_HOLDER_ROLES.has(existing.role.kode ?? "") &&
+        (await hasPositionOverlap(
+          tx,
+          { roleId: existing.roleId, rwId, rtId },
+          berlakuMulai,
+          berlakuSampai,
+          id
+        ))
+      ) {
+        throw new Error("POSITION_ALREADY_OCCUPIED");
+      }
     }
 
     return tx.userRole.update({
