@@ -6,6 +6,7 @@ export const EMPTY_USER_FORM: UserFormValues = {
   email: "",
   noHp: "",
   status: "AKTIF",
+  password: "",
 };
 
 export const IDENTITY_REQUIRED_MESSAGE =
@@ -17,15 +18,18 @@ export function toFormValues(user: User): UserFormValues {
     email: user.email ?? "",
     noHp: user.noHp ?? "",
     status: toUserStatus(user.status),
+    password: "",
   };
 }
 
 export function toUserPayload(values: UserFormValues): UserPayload {
+  const trimmedPassword = values.password.trim();
   return {
     nik: values.nik.trim() || null,
     email: values.email.trim() || null,
     noHp: values.noHp.trim() || null,
     status: values.status,
+    ...(trimmedPassword ? { password: trimmedPassword } : "")
   };
 }
 

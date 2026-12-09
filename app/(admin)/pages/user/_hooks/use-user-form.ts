@@ -35,6 +35,12 @@ export function useUserForm({ failMessage, submit, onSuccess, resetOnSuccess = f
     e.preventDefault();
     setError(null);
 
+    const trimmedPassword = values.password.trim();
+    if (trimmedPassword && trimmedPassword.length < 8) {
+      setError("Password minimal 8 karakter.");
+      return;
+    }
+
     const payload = toUserPayload(values);
     if (!hasIdentity(payload)) {
       setError(IDENTITY_REQUIRED_MESSAGE);

@@ -20,6 +20,7 @@ export type UserPayload = {
   email: string | null;
   noHp: string | null;
   status: UserStatus;
+  password?: string;
 };
 
 /** Nilai mentah form (string, belum di-trim). */
@@ -28,6 +29,7 @@ export type UserFormValues = {
   email: string;
   noHp: string;
   status: UserStatus;
+  password: string;
 };
 
 export type FeedbackBanner = {
