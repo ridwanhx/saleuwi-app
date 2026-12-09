@@ -5,6 +5,7 @@ import { ERROR_RESPONSE_MAP } from "../_lib";
 import { hasPermission, requirePermission } from "@/lib/authorize";
 import { getUserTargetScopes } from "@/services/user/_lib";
 import prisma from "@/lib/prisma";
+import { extractAuditContext } from "@/lib/audit-context";
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -31,7 +32,7 @@ const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 
 export async function PATCH(req: Request, context: RouteContext) {
   try {
-    const { user: actor } = await requirePermission("roles:assign");
+    const { user: actor, matchedRoles } = await requirePermission("roles:assign");
     const { id } = await context.params;
     await assertCanManageUserRole(actor, id);
     const body = await req.json();
@@ -50,13 +51,17 @@ export async function PATCH(req: Request, context: RouteContext) {
       await requirePermission("roles:assign", { rwId: nextRwId });
     }
 
-    const updatedRole = await updateUserRole(id, {
-      rwId: body.rwId !== undefined ? nextRwId : undefined,
-      rtId: body.rtId !== undefined ? nextRtId : undefined,
-      berlakuMulai: body.berlakuMulai,
-      berlakuSampai: body.berlakuSampai,
-      isAktif: typeof body.isAktif === "boolean" ? body.isAktif : undefined,
-    });
+    const updatedRole = await updateUserRole(
+      id,
+      {
+        rwId: body.rwId !== undefined ? nextRwId : undefined,
+        rtId: body.rtId !== undefined ? nextRtId : undefined,
+        berlakuMulai: body.berlakuMulai,
+        berlakuSampai: body.berlakuSampai,
+        isAktif: typeof body.isAktif === "boolean" ? body.isAktif : undefined,
+      },
+      extractAuditContext(req, actor, matchedRoles)
+    );
 
     return NextResponse.json(
       {

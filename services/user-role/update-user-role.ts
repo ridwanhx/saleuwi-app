@@ -1,6 +1,17 @@
-import prisma from "@/lib/prisma";
-import { hasOverlap, hasPositionOverlap, normalizeDate, normalizeUuid, resolveScopeIds, SERIALIZABLE, SINGLE_HOLDER_ROLES, USER_ROLE_SELECT } from "./_lib";
 import { LevelScope } from "@/app/generated/prisma/enums";
+import type { AuditContext } from "@/lib/audit-context";
+import prisma from "@/lib/prisma";
+import { recordAuditLog } from "@/services/audit.service";
+import {
+  hasOverlap,
+  hasPositionOverlap,
+  normalizeDate,
+  normalizeUuid,
+  resolveScopeIds,
+  SERIALIZABLE,
+  SINGLE_HOLDER_ROLES,
+  USER_ROLE_SELECT,
+} from "./_lib";
 
 export async function updateUserRole(
   userRoleId: string,
@@ -10,7 +21,8 @@ export async function updateUserRole(
     berlakuMulai?: Date | string;
     berlakuSampai?: Date | string | null;
     isAktif?: boolean;
-  }
+  },
+  auditContext?: AuditContext
 ) {
   const id = normalizeUuid(userRoleId, "INVALID_USER_ROLE_ID");
 
@@ -96,10 +108,45 @@ export async function updateUserRole(
       }
     }
 
-    return tx.userRole.update({
+    const updated = await tx.userRole.update({
       where: { id },
       data: { rwId, rtId, berlakuMulai, berlakuSampai, isAktif },
       select: USER_ROLE_SELECT,
     });
+
+    const logRwId =
+      rwId ??
+      (rtId
+        ? (await tx.rt.findUnique({ where: { id: rtId }, select: { rwId: true } }))?.rwId ?? null
+        : null);
+
+    await recordAuditLog(tx, {
+      actorId: auditContext?.actorId ?? null,
+      actorRole: auditContext?.actorRole ?? null,
+      rwId: logRwId,
+      rtId,
+      aksi: "USER_ROLE_UPDATED",
+      entitas: "user_roles",
+      entitasId: updated.id,
+      ringkasan: `Memperbarui penugasan role ${existing.role.kode ?? existing.roleId}`,
+      dataLama: {
+        rwId: existing.rwId,
+        rtId: existing.rtId,
+        berlakuMulai: existing.berlakuMulai.toISOString(),
+        berlakuSampai: existing.berlakuSampai?.toISOString() ?? null,
+        isAktif: existing.isAktif,
+      },
+      dataBaru: {
+        rwId,
+        rtId,
+        berlakuMulai: berlakuMulai.toISOString(),
+        berlakuSampai: berlakuSampai?.toISOString() ?? null,
+        isAktif,
+      },
+      ipAddress: auditContext?.ipAddress ?? null,
+      userAgent: auditContext?.userAgent ?? null,
+    });
+
+    return updated;
   }, SERIALIZABLE);
 }

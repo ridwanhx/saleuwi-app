@@ -5,6 +5,7 @@ import { ERROR_RESPONSE_MAP } from "./_lib";
 import { getScopeFilters, hasPermission, requirePermission } from "@/lib/authorize";
 import { getUserTargetScopes } from "@/services/user/_lib";
 import prisma from "@/lib/prisma";
+import { extractAuditContext } from "@/lib/audit-context";
 
 function mapServiceError(error: unknown, fallbackMessage: string) {
   if (error instanceof Error) {
@@ -75,7 +76,7 @@ const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 
 export async function POST(req: Request) {
   try {
-    const { user: actor } = await requirePermission("roles:assign");
+    const { user: actor, matchedRoles } = await requirePermission("roles:assign");
 
     const body = await req.json();
     const userId = typeof body.userId === "string" ? body.userId.trim() : "";
@@ -103,15 +104,18 @@ export async function POST(req: Request) {
       }
     }
 
-    const assignedRole = await assignUserRole({
-      userId,
-      roleId,
-      rwId: body.rwId !== undefined ? rwId : undefined,
-      rtId: body.rtId !== undefined ? rtId : undefined,
-      berlakuMulai: body.berlakuMulai,
-      berlakuSampai: body.berlakuSampai,
-      deactivatePreviousSameRole: Boolean(body.deactivatePreviousSameRole),
-    });
+    const assignedRole = await assignUserRole(
+      {
+        userId,
+        roleId,
+        rwId: body.rwId !== undefined ? rwId : undefined,
+        rtId: body.rtId !== undefined ? rtId : undefined,
+        berlakuMulai: body.berlakuMulai,
+        berlakuSampai: body.berlakuSampai,
+        deactivatePreviousSameRole: Boolean(body.deactivatePreviousSameRole),
+      },
+      extractAuditContext(req, actor, matchedRoles)
+    );
 
     return NextResponse.json(
       {
