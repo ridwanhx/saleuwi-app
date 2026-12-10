@@ -16,6 +16,8 @@ export type PermissionCode =
   | "users:read"
   | "users:manage"
   | "roles:assign"
+  | "bansos:read"
+  | "bansos:manage"
   | "audit:read";
 
 export const ROLE_PERMISSIONS: Record<RoleCode, readonly PermissionCode[]> = {
@@ -28,6 +30,7 @@ export const ROLE_PERMISSIONS: Record<RoleCode, readonly PermissionCode[]> = {
     "users:read",
     "users:manage",
     "roles:assign",
+    "bansos:read",
     "audit:read",
   ],
   KETUA_RT: [
@@ -35,6 +38,7 @@ export const ROLE_PERMISSIONS: Record<RoleCode, readonly PermissionCode[]> = {
     "kk:read",
     "regions:read",
     "users:read",
+    "bansos:read",
     "audit:read",
   ],
   BENDAHARA: [
@@ -53,9 +57,12 @@ export const ROLE_PERMISSIONS: Record<RoleCode, readonly PermissionCode[]> = {
     "kk:update",
     "kk:delete",
     "regions:read",
+    "bansos:read",
+    "bansos:manage",
   ],
   WARGA: [
     "residents:read", // hanya KK sendiri (LevelScope.SELF)
     "kk:read",
+    "bansos:read",
   ],
 };
