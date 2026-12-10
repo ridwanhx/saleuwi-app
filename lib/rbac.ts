@@ -60,6 +60,7 @@ export const ROLE_PERMISSIONS: Record<RoleCode, readonly PermissionCode[]> = {
     "regions:read",
     "bansos:read",
     "bansos:manage",
+    "attachments:upload",
   ],
   WARGA: [
     "residents:read", // hanya KK sendiri (LevelScope.SELF)
