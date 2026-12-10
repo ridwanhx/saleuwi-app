@@ -9,6 +9,7 @@ import {
 } from "../../_constants/social-assistance";
 import type { EntityFormState } from "../../_hooks/use-entity-form";
 import type {
+  FamilyCardOption,
   Program,
   RecipientFormValues,
   RecipientStatus,
@@ -26,6 +27,9 @@ type RecipientFormModalProps = {
   form: EntityFormState<RecipientFormValues>;
   /** Pilihan program (mode create). */
   programs?: Program[];
+  /** Pilihan KK aktif (mode create). */
+  familyCards?: FamilyCardOption[];
+  loadingFamilyCards?: boolean;
   /** Diisi pada mode edit: program & KK tidak bisa diubah, hanya ditampilkan. */
   locked?: { program: string; family: string };
 };
@@ -39,16 +43,22 @@ export function RecipientFormModal({
   labels,
   form,
   programs = [],
+  familyCards = [],
+  loadingFamilyCards = false,
   locked,
 }: RecipientFormModalProps) {
   const { values, setField, submitting } = form;
   const formId = `${idPrefix}-form`;
+  const activePrograms = programs.filter((p) => p.isAktif);
 
   const handleClose = () => {
     if (submitting) return;
     form.setError(null);
     onClose();
   };
+
+  const formatKkLabel = (kk: FamilyCardOption) =>
+    `${kk.noKk} – ${kk.kepalaKeluarga?.namaLengkap ?? "Belum ada kepala keluarga"} · ${kk.alamatJalan} No. ${kk.nomorRumah}`;
 
   return (
     <Modal
@@ -96,7 +106,7 @@ export function RecipientFormModal({
                   className={SELECT_CLASS}
                 >
                   <option value="">Pilih program</option>
-                  {programs.map((program) => (
+                  {activePrograms.map((program) => (
                     <option key={program.id} value={program.id}>
                       {program.nama}
                     </option>
@@ -106,18 +116,26 @@ export function RecipientFormModal({
 
               <Field
                 id={`${idPrefix}-kkId`}
-                label="ID Kartu Keluarga"
-                hint="KK harus berstatus aktif dan berada dalam wilayah Anda."
+                label="Kartu Keluarga"
+                hint="Hanya Kartu Keluarga berstatus aktif di wilayah Anda yang ditampilkan."
                 className="sm:col-span-2"
               >
-                <Input
+                <select
                   id={`${idPrefix}-kkId`}
-                  type="text"
-                  placeholder="UUID Kartu Keluarga"
                   value={values.kkId}
                   onChange={(e) => setField("kkId", e.target.value)}
-                  disabled={submitting}
-                />
+                  disabled={submitting || loadingFamilyCards}
+                  className={SELECT_CLASS}
+                >
+                  <option value="">
+                    {loadingFamilyCards ? "Memuat daftar Kartu Keluarga..." : "Pilih Kartu Keluarga"}
+                  </option>
+                  {familyCards.map((kk) => (
+                    <option key={kk.id} value={kk.id}>
+                      {formatKkLabel(kk)}
+                    </option>
+                  ))}
+                </select>
               </Field>
             </>
           )}
@@ -134,7 +152,11 @@ export function RecipientFormModal({
             />
           </Field>
 
-          <Field id={`${idPrefix}-periodeSelesai`} label="Periode Selesai" hint="Kosongkan bila belum berakhir.">
+          <Field
+            id={`${idPrefix}-periodeSelesai`}
+            label="Periode Selesai"
+            hint="Kosongkan bila belum berakhir."
+          >
             <Input
               id={`${idPrefix}-periodeSelesai`}
               type="date"

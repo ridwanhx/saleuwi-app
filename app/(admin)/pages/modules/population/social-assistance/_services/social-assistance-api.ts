@@ -1,4 +1,5 @@
 import type {
+  FamilyCardOption,
   PageMeta,
   Program,
   ProgramPayload,
@@ -53,4 +54,9 @@ export const recipientApi = {
     request<Recipient>(`${BASE}/recipients`, withJson("POST", payload)),
   update: (id: string, payload: Partial<RecipientPayload>) =>
     request<Recipient>(byId("recipients", id), withJson("PATCH", payload)),
+};
+
+export const familyCardApi = {
+  listActive: () =>
+    request<FamilyCardOption[]>("/api/civil-registry?status=AKTIF&pageSize=100"),
 };

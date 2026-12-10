@@ -1,8 +1,9 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useEntityForm } from "../../_hooks/use-entity-form";
-import { recipientApi } from "../../_services/social-assistance-api";
-import type { Program } from "../../_types/social-assistance";
+import { familyCardApi, recipientApi } from "../../_services/social-assistance-api";
+import type { FamilyCardOption, Program } from "../../_types/social-assistance";
 import {
   EMPTY_RECIPIENT_FORM,
   toRecipientPayload,
@@ -17,7 +18,34 @@ type CreateRecipientModalProps = {
   onSuccess: () => void;
 };
 
-export function CreateRecipientModal({ open, programs, onClose, onSuccess }: CreateRecipientModalProps) {
+export function CreateRecipientModal({
+  open,
+  programs,
+  onClose,
+  onSuccess,
+}: CreateRecipientModalProps) {
+  const [familyCards, setFamilyCards] = useState<FamilyCardOption[]>([]);
+  const [loadingFamilyCards, setLoadingFamilyCards] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+
+    const load = async () => {
+      setLoadingFamilyCards(true);
+      const res = await familyCardApi.listActive();
+      if (!cancelled && res.ok && Array.isArray(res.data)) {
+        setFamilyCards(res.data);
+      }
+      if (!cancelled) setLoadingFamilyCards(false);
+    };
+
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
+
   const form = useEntityForm({
     initial: EMPTY_RECIPIENT_FORM,
     validate: validateRecipientForm,
@@ -40,6 +68,8 @@ export function CreateRecipientModal({ open, programs, onClose, onSuccess }: Cre
       description="Daftarkan Kartu Keluarga ke sebuah program bansos beserta periode penerimaannya."
       labels={{ cancel: "Batal", submit: "Simpan", submitting: "Menyimpan..." }}
       programs={programs}
+      familyCards={familyCards}
+      loadingFamilyCards={loadingFamilyCards}
       form={form}
     />
   );

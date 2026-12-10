@@ -96,3 +96,11 @@ export type RecipientQuery = {
   programBansosId?: string;
   status?: RecipientStatus;
 };
+
+export type FamilyCardOption = {
+  id: string;
+  noKk: string;
+  alamatJalan: string;
+  nomorRumah: string;
+  kepalaKeluarga: { id: string; namaLengkap: string } | null;
+};
