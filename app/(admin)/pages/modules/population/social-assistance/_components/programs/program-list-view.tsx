@@ -39,8 +39,10 @@ export function ProgramListView({ canManage = false }: { canManage?: boolean }) 
         <CardContent className="space-y-4 pt-6">
           <ProgramFiltersBar
             query={filters.query}
+            statusFilter={filters.statusFilter}
             hasActiveFilter={filters.hasActiveFilter}
             onQueryChange={filters.setQuery}
+            onStatusChange={filters.setStatusFilter}
             onResetFilters={filters.reset}
           />
 

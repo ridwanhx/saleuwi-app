@@ -24,10 +24,10 @@ export function ProgramListHeader({ loading, canCreate, onRefresh, onCreate }: P
         description="Kelola daftar program bantuan sosial yang tersedia untuk didaftarkan ke warga."
       />
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap sm:justify-end items-center gap-2">
         <Button variant="outline" onClick={() => router.push(SOCIAL_ASSISTANCE_ROUTES.recipients)}>
           <HandHeart className="h-4 w-4" />
-          Penerima
+          Penerima Bansos
         </Button>
         <Button variant="outline" onClick={onRefresh} disabled={loading}>
           <RefreshCcw className={cn("h-4 w-4", loading && "animate-spin")} />

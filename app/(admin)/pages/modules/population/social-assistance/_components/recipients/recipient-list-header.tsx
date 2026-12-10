@@ -24,10 +24,10 @@ export function RecipientListHeader({ loading, canCreate, onRefresh, onCreate }:
         description="Kelola data Kartu Keluarga penerima bantuan sosial beserta program dan periodenya."
       />
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap sm:justify-end items-center gap-2">
         <Button variant="outline" onClick={() => router.push(SOCIAL_ASSISTANCE_ROUTES.programs)}>
           <Landmark className="h-4 w-4" />
-          Program
+          Program Bansos
         </Button>
         <Button variant="outline" onClick={onRefresh} disabled={loading}>
           <RefreshCcw className={cn("h-4 w-4", loading && "animate-spin")} />
