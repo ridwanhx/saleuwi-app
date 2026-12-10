@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { StatusWarga } from "@/app/generated/prisma/client";
+import { StatusKk, StatusWarga } from "@/app/generated/prisma/client";
 import { createWarga } from "@/services/resident/create-warga";
 import { retrieveWarga, retrieveWargaGroupedByKk } from "@/services/resident/retrieve-warga";
 import { errorResponse } from "./_lib/errors";
@@ -24,10 +24,19 @@ export async function GET(req: Request) {
       );
     }
 
+    const kkStatusParam = searchParams.get("kkStatus");
+    if (kkStatusParam && !Object.values(StatusKk).includes(kkStatusParam as StatusKk)) {
+      return NextResponse.json(
+        { status: false, message: "Nilai status KK tidak valid" },
+        { status: 400 }
+      );
+    }
+
     const queryParams = {
       rtId: searchParams.get("rtId") || undefined,
       kkId: searchParams.get("kkId") || undefined,
       status: (statusParam as StatusWarga) || undefined,
+      kkStatus: (kkStatusParam as StatusKk) || undefined,
       search: searchParams.get("search") || undefined,
       page: Number(searchParams.get("page")) || undefined,
       pageSize: Number(searchParams.get("pageSize")) || undefined,

@@ -3,23 +3,27 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { RefreshCcw, Search } from "lucide-react";
 import { STATUS_FILTER_OPTIONS } from "../../_constants/resident";
-import type { StatusFilterId } from "../../_types/resident";
+import type { KkStatusFilterId, StatusFilterId } from "../../_types/resident";
 
 type ResidentFiltersBarProps = {
   query: string;
   statusFilter: StatusFilterId;
+  kkStatusFilter: KkStatusFilterId;
   hasActiveFilter: boolean;
   onQueryChange: (value: string) => void;
   onStatusChange: (value: StatusFilterId) => void;
+  onKkStatusChange: (value: KkStatusFilterId) => void;
   onResetFilters: () => void;
 };
 
 export function ResidentFiltersBar({
   query,
   statusFilter,
+  kkStatusFilter,
   hasActiveFilter,
   onQueryChange,
   onStatusChange,
+  onKkStatusChange,
   onResetFilters,
 }: ResidentFiltersBarProps) {
   return (
@@ -33,6 +37,16 @@ export function ResidentFiltersBar({
             placeholder="Cari nama, NIK (16 digit), no. KK..."
           />
         </div>
+
+        <Select
+          aria-label="Filter status KK"
+          value={kkStatusFilter}
+          onChange={(e) => onKkStatusChange(e.target.value as KkStatusFilterId)}
+        >
+          <option value="ALL">Semua status KK</option>
+          <option value="AKTIF">KK Aktif</option>
+          <option value="NONAKTIF">KK Nonaktif</option>
+        </Select>
 
         <Select
           aria-label="Filter by status"

@@ -35,6 +35,7 @@ export type ResidentListParams = {
   search?: string;
   status?: ResidentStatus;
   kkId?: string;
+  kkStatus?: "AKTIF" | "NONAKTIF";
   page: number;
   pageSize: number;
 };
@@ -156,3 +157,5 @@ export type ResidentKkGroup = {
   jumlahAnggota: number;
   anggota: Resident[];
 };
+
+export type KkStatusFilterId = "ALL" | "AKTIF" | "NONAKTIF";

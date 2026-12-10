@@ -2,18 +2,18 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { RESIDENT_PAGE_SIZE } from "../_constants/resident";
-import type { ResidentListParams, StatusFilterId } from "../_types/resident";
+import type { KkStatusFilterId, ResidentListParams, StatusFilterId } from "../_types/resident";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
-/** Pencarian + filter status + halaman. Filter dijalankan server, jadi hasilnya berupa `params` untuk useResidents. */
+/** Pencarian + filter status warga & status KK + halaman. */
 export function useResidentFilters() {
   const [query, setQueryState] = useState("");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilterState] = useState<StatusFilterId>("ALL");
+  const [kkStatusFilter, setKkStatusFilterState] = useState<KkStatusFilterId>("ALL");
   const [page, setPage] = useState(1);
 
-  // Ketikan ditunda agar tidak memanggil API di setiap huruf; halaman kembali ke 1 saat kata kunci berubah.
   useEffect(() => {
     const timer = setTimeout(() => {
       setSearch(query.trim());
@@ -26,16 +26,19 @@ export function useResidentFilters() {
     () => ({
       search: search || undefined,
       status: statusFilter === "ALL" ? undefined : statusFilter,
+      kkStatus: kkStatusFilter === "ALL" ? undefined : kkStatusFilter,
       page,
       pageSize: RESIDENT_PAGE_SIZE,
     }),
-    [search, statusFilter, page],
+    [search, statusFilter, kkStatusFilter, page],
   );
 
   return {
     query,
     statusFilter,
-    hasActiveFilter: Boolean(query.trim()) || statusFilter !== "ALL",
+    kkStatusFilter,
+    hasActiveFilter:
+      Boolean(query.trim()) || statusFilter !== "ALL" || kkStatusFilter !== "ALL",
     params,
     page,
     pageSize: RESIDENT_PAGE_SIZE,
@@ -45,10 +48,15 @@ export function useResidentFilters() {
       setStatusFilterState(value);
       setPage(1);
     },
+    setKkStatusFilter: (value: KkStatusFilterId) => {
+      setKkStatusFilterState(value);
+      setPage(1);
+    },
     reset: () => {
       setQueryState("");
       setSearch("");
       setStatusFilterState("ALL");
+      setKkStatusFilterState("ALL");
       setPage(1);
     },
   };

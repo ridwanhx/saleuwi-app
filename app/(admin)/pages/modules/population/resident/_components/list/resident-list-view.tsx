@@ -14,6 +14,7 @@ import { ResidentFiltersBar } from "./resident-filters-bar";
 import { ResidentListHeader } from "./resident-list-header";
 import { ResidentPagination } from "./resident-pagination";
 import { ResidentTable } from "./resident-table";
+import { ResidentStatsGrid } from "./resident-stats-grid";
 
 /** Komposisi halaman daftar warga: state & logika ada di _hooks, tampilan di komponen anak. */
 export function ResidentListView() {
@@ -53,14 +54,22 @@ export function ResidentListView() {
         onCreate={openCreate}
       />
 
+      <ResidentStatsGrid
+        groups={data.groups}
+        total={data.total}
+        loading={data.loading}
+      />
+
       <Card>
         <CardContent className="p-5">
           <ResidentFiltersBar
             query={filters.query}
             statusFilter={filters.statusFilter}
+            kkStatusFilter={filters.kkStatusFilter}
             hasActiveFilter={filters.hasActiveFilter}
             onQueryChange={filters.setQuery}
             onStatusChange={filters.setStatusFilter}
+            onKkStatusChange={filters.setKkStatusFilter}
             onResetFilters={filters.reset}
           />
           <ResidentFeedbackBanner banner={data.banner} onDismiss={data.dismissBanner} />

@@ -1,5 +1,5 @@
 import { Prisma } from "@/app/generated/prisma/client";
-import { HubunganKeluarga, StatusWarga } from "@/app/generated/prisma/enums";
+import { HubunganKeluarga, StatusKk, StatusWarga } from "@/app/generated/prisma/enums";
 import { HEAD_FIRST_ORDER, maskNik, maskNoKkValue, NIK_REGEX } from "./_lib";
 import { decryptNik, hashNik } from "@/lib/nik-crypto";
 import prisma from "@/lib/prisma";
@@ -15,6 +15,7 @@ export async function retrieveWarga(
     rtId?: string;
     kkId?: string;
     status?: StatusWarga;
+    kkStatus?: StatusKk;
     search?: string;
     page?: number;
     pageSize?: number;
@@ -49,6 +50,7 @@ export async function retrieveWarga(
       ...(params?.rtId ? [{ kartuKeluarga: { rtId: params.rtId } }] : []),
       ...(params?.kkId ? [{ kkId: params.kkId }] : []),
       ...(params?.status ? [{ status: params.status }] : []),
+      ...(params?.kkStatus ? [{ kartuKeluarga: { status: params.kkStatus } }] : []),
       ...(search
         ? [
             {
@@ -96,6 +98,7 @@ export async function retrieveWargaGroupedByKk(params: {
   rtId?: string;
   kkId?: string;
   status?: StatusWarga;
+  kkStatus?: StatusKk;
   search?: string;
   page?: number;
   pageSize?: number;
@@ -129,6 +132,7 @@ export async function retrieveWargaGroupedByKk(params: {
       ...(scopeConditions.length > 0 ? [{ OR: scopeConditions }] : []),
       ...(params.rtId ? [{ rtId: params.rtId }] : []),
       ...(params.kkId ? [{ id: params.kkId }] : []),
+      ...(params.kkStatus ? [{ status: params.kkStatus }] : []),
       ...(params.status ? [{ warga: { some: { status: params.status } } }] : []),
       ...(search
         ? [
