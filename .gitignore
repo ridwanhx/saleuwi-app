@@ -44,3 +44,5 @@ next-env.d.ts
 
 # Dokumen PRD
 PRD-ERP-RT-RW.md
+
+storage/

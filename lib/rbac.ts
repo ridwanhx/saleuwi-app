@@ -18,7 +18,8 @@ export type PermissionCode =
   | "roles:assign"
   | "bansos:read"
   | "bansos:manage"
-  | "audit:read";
+  | "audit:read"
+  | "attachments:upload";
 
 export const ROLE_PERMISSIONS: Record<RoleCode, readonly PermissionCode[]> = {
   KETUA_RW: [
