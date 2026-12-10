@@ -12,6 +12,8 @@ export const EMPTY_RECIPIENT_FORM: RecipientFormValues = {
   periodeSelesai: "",
   status: "USULAN",
   noReferensi: "",
+  berkasId: "",
+  berkasName: "",
   catatan: "",
 };
 
@@ -23,6 +25,8 @@ export function toRecipientFormValues(recipient: Recipient): RecipientFormValues
     periodeSelesai: toDateInput(recipient.periodeSelesai),
     status: toRecipientStatus(recipient.status),
     noReferensi: recipient.noReferensi ?? "",
+    berkasId: recipient.berkasId ?? "",
+    berkasName: recipient.attachment?.namaAsli ?? "",
     catatan: recipient.catatan ?? "",
   };
 }
@@ -35,13 +39,14 @@ export function toRecipientPayload(values: RecipientFormValues): RecipientPayloa
     periodeSelesai: values.periodeSelesai || null,
     status: values.status,
     noReferensi: values.noReferensi.trim() || null,
+    berkasId: values.berkasId.trim() || null,
     catatan: values.catatan.trim() || null,
   };
 }
 
 export function validateRecipientForm(values: RecipientFormValues): string | null {
   if (!values.programBansosId) return "Program bansos wajib dipilih.";
-  if (!values.kkId.trim()) return "ID Kartu Keluarga wajib diisi.";
+  if (!values.kkId.trim()) return "Kartu Keluarga wajib dipilih.";
   if (!values.periodeMulai) return "Tanggal mulai periode wajib diisi.";
   if (values.periodeSelesai && values.periodeSelesai < values.periodeMulai) {
     return "Tanggal selesai tidak boleh lebih awal dari tanggal mulai.";

@@ -75,6 +75,7 @@ export type RecipientPayload = {
   periodeSelesai: string | null;
   status: RecipientStatus;
   noReferensi: string | null;
+  berkasId: string | null;
   catatan: string | null;
 };
 
@@ -86,6 +87,8 @@ export type RecipientFormValues = {
   periodeSelesai: string;
   status: RecipientStatus;
   noReferensi: string;
+  berkasId: string;
+  berkasName: string;
   catatan: string;
 };
 

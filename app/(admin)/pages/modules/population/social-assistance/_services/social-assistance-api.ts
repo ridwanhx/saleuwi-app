@@ -60,3 +60,21 @@ export const familyCardApi = {
   listActive: () =>
     request<FamilyCardOption[]>("/api/civil-registry?status=AKTIF&pageSize=100"),
 };
+
+export type UploadedAttachment = {
+  id: string;
+  namaAsli: string;
+  mimeType: string;
+  ukuranBytes: number;
+};
+
+export const attachmentApi = {
+  upload: (file: File) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    return request<UploadedAttachment>("/api/attachments", {
+      method: "POST",
+      body: formData,
+    });
+  },
+};

@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { HandHeart, Pencil } from "lucide-react";
+import { HandHeart, Paperclip, Pencil } from "lucide-react";
 import type { Recipient, RecipientStatus } from "../../_types/social-assistance";
 import { formatPeriod, getFamilyTitle } from "../../_utils/social-assistance-formatters";
 import { RecipientStatusSelect } from "./recipient-status-select";
@@ -30,6 +30,7 @@ export function RecipientTableRow({
 
   return (
     <tr className="border-b border-border last:border-0 hover:bg-muted/50">
+      {/* Kolom 1: Kepala Keluarga & KK */}
       <td className="px-4 py-3">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-linear-to-br from-emerald-500 to-teal-600 text-white">
@@ -45,17 +46,37 @@ export function RecipientTableRow({
         </div>
       </td>
 
+      {/* Kolom 2: Program Bansos */}
       <td className="px-4 py-3">
         <p className="font-medium">{program.nama ?? "-"}</p>
         <p className="text-xs text-muted-foreground">{program.penyelenggara ?? "-"}</p>
       </td>
 
+      {/* Kolom 3: Periode */}
       <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">
         {formatPeriod(recipient.periodeMulai, recipient.periodeSelesai)}
       </td>
 
-      <td className="px-4 py-3 font-mono text-xs">{recipient.noReferensi || empty}</td>
+      {/* Kolom 4: No. Referensi & Dokumen Pendukung */}
+      <td className="px-4 py-3">
+        <div className="flex flex-col items-start gap-1">
+          <span className="font-mono text-xs">{recipient.noReferensi || empty}</span>
+          {recipient.attachment && (
+            <a
+              href={`/api/attachments/${recipient.attachment.id}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex max-w-44 items-center gap-1 text-xs text-primary hover:underline"
+              title={recipient.attachment.namaAsli}
+            >
+              <Paperclip className="h-3 w-3 shrink-0" />
+              <span className="truncate">{recipient.attachment.namaAsli}</span>
+            </a>
+          )}
+        </div>
+      </td>
 
+      {/* Kolom 5: Status */}
       <td className="px-4 py-3">
         <RecipientStatusSelect
           status={recipient.status}
@@ -66,6 +87,7 @@ export function RecipientTableRow({
         />
       </td>
 
+      {/* Kolom 6: Aksi */}
       {canManage && (
         <td className="px-4 py-3">
           <div className="flex items-center justify-end gap-1">
