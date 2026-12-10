@@ -10,6 +10,7 @@ type ProgramTableProps = {
   loading: boolean;
   hasActiveFilter: boolean;
   canManage: boolean;
+  onViewOne: (program: Program) => void;
   onEditOne: (program: Program) => void;
   onResetFilters: () => void;
 };
@@ -19,6 +20,7 @@ export function ProgramTable({
   loading,
   hasActiveFilter,
   canManage,
+  onViewOne,
   onEditOne,
   onResetFilters,
 }: ProgramTableProps) {
@@ -51,9 +53,7 @@ export function ProgramTable({
             <th className={TH}>Penyelenggara</th>
             <th className="px-4 py-3 text-center font-medium text-muted-foreground">Penerima</th>
             <th className={TH}>Status</th>
-            {canManage && (
-              <th className="py-3 pr-4 text-center font-medium text-muted-foreground">Aksi</th>
-            )}
+            <th className="py-3 pr-4 text-right font-medium text-muted-foreground">Aksi</th>
           </tr>
         </thead>
         <tbody>
@@ -62,6 +62,7 @@ export function ProgramTable({
               key={program.id}
               program={program}
               canManage={canManage}
+              onView={onViewOne}
               onEdit={onEditOne}
             />
           ))}

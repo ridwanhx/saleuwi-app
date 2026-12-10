@@ -7,18 +7,19 @@ import { usePrograms } from "../../_hooks/use-programs";
 import type { Program } from "../../_types/social-assistance";
 import { CreateProgramModal } from "../modals/create-program-modal";
 import { EditProgramModal } from "../modals/edit-program-modal";
+import { ProgramDetailModal } from "../modals/program-detail-modal";
 import { FeedbackBanner } from "../shared/feedback-banner";
 import { ProgramFiltersBar } from "./program-filters-bar";
 import { ProgramListHeader } from "./program-list-header";
 import { ProgramStatsGrid } from "./program-stats-grid";
 import { ProgramTable } from "./program-table";
 
-/** Komposisi halaman program bansos: state & logika ada di _hooks, tampilan di komponen anak. */
 export function ProgramListView({ canManage = false }: { canManage?: boolean }) {
   const data = usePrograms();
   const filters = useProgramFilters(data.programs);
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [viewingProgram, setViewingProgram] = useState<Program | null>(null);
   const [editingProgram, setEditingProgram] = useState<Program | null>(null);
 
   const handleRefresh = () => data.refresh(true);
@@ -52,11 +53,18 @@ export function ProgramListView({ canManage = false }: { canManage?: boolean }) 
             loading={data.loading}
             hasActiveFilter={filters.hasActiveFilter}
             canManage={canManage}
+            onViewOne={setViewingProgram}
             onEditOne={setEditingProgram}
             onResetFilters={filters.reset}
           />
         </CardContent>
       </Card>
+
+      <ProgramDetailModal
+        open={Boolean(viewingProgram)}
+        program={viewingProgram}
+        onClose={() => setViewingProgram(null)}
+      />
 
       {canManage && (
         <>

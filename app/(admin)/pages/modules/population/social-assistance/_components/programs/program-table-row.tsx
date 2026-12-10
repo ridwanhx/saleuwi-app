@@ -1,6 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { Landmark, Pencil } from "lucide-react";
+import { Eye, Landmark, Pencil } from "lucide-react";
 import type { Program } from "../../_types/social-assistance";
 
 const ACTION_BASE =
@@ -12,10 +12,16 @@ const empty = <span className="text-muted-foreground">-</span>;
 type ProgramTableRowProps = {
   program: Program;
   canManage: boolean;
+  onView: (program: Program) => void;
   onEdit: (program: Program) => void;
 };
 
-export function ProgramTableRow({ program, canManage, onEdit }: ProgramTableRowProps) {
+export function ProgramTableRow({
+  program,
+  canManage,
+  onView,
+  onEdit,
+}: ProgramTableRowProps) {
   return (
     <tr className="border-b border-border last:border-0 hover:bg-muted/50">
       <td className="px-4 py-3">
@@ -42,9 +48,17 @@ export function ProgramTableRow({ program, canManage, onEdit }: ProgramTableRowP
         </Badge>
       </td>
 
-      {canManage && (
-        <td className="px-4 py-3">
-          <div className="flex items-center justify-end gap-1">
+      <td className="px-4 py-3">
+        <div className="flex items-center justify-end gap-1">
+          <button
+            type="button"
+            onClick={() => onView(program)}
+            aria-label="Lihat detail"
+            className={ACTION_DEFAULT}
+          >
+            <Eye className="h-4 w-4" />
+          </button>
+          {canManage && (
             <button
               type="button"
               onClick={() => onEdit(program)}
@@ -53,9 +67,9 @@ export function ProgramTableRow({ program, canManage, onEdit }: ProgramTableRowP
             >
               <Pencil className="h-4 w-4" />
             </button>
-          </div>
-        </td>
-      )}
+          )}
+        </div>
+      </td>
     </tr>
   );
 }
