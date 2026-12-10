@@ -13,6 +13,7 @@ type RecipientTableProps = {
   updatingStatusId: string | null;
   canManage: boolean;
   onStatusChange: (id: string, next: RecipientStatus) => void;
+  onViewOne: (recipient: Recipient) => void;
   onEditOne: (recipient: Recipient) => void;
   onResetFilters: () => void;
 };
@@ -24,11 +25,16 @@ export function RecipientTable({
   updatingStatusId,
   canManage,
   onStatusChange,
+  onViewOne,
   onEditOne,
   onResetFilters,
 }: RecipientTableProps) {
   if (loading) {
-    return <div className="p-8 text-center text-sm text-muted-foreground">Memuat data penerima bansos...</div>;
+    return (
+      <div className="p-8 text-center text-sm text-muted-foreground">
+        Memuat data penerima bansos...
+      </div>
+    );
   }
 
   if (recipients.length === 0) {
@@ -57,9 +63,7 @@ export function RecipientTable({
                 {column}
               </th>
             ))}
-            {canManage && (
-              <th className="py-3 pr-4 text-center font-medium text-muted-foreground">Aksi</th>
-            )}
+            <th className="py-3 pr-4 text-center font-medium text-muted-foreground">Aksi</th>
           </tr>
         </thead>
         <tbody>
@@ -70,6 +74,7 @@ export function RecipientTable({
               canManage={canManage}
               updatingStatus={updatingStatusId === recipient.id}
               onStatusChange={onStatusChange}
+              onView={onViewOne}
               onEdit={onEditOne}
             />
           ))}

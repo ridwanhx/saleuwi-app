@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { HandHeart, Paperclip, Pencil } from "lucide-react";
+import { Eye, HandHeart, Paperclip, Pencil } from "lucide-react";
 import type { Recipient, RecipientStatus } from "../../_types/social-assistance";
 import { formatPeriod, getFamilyTitle } from "../../_utils/social-assistance-formatters";
 import { RecipientStatusSelect } from "./recipient-status-select";
@@ -15,6 +15,7 @@ type RecipientTableRowProps = {
   canManage: boolean;
   updatingStatus: boolean;
   onStatusChange: (id: string, next: RecipientStatus) => void;
+  onView: (recipient: Recipient) => void;
   onEdit: (recipient: Recipient) => void;
 };
 
@@ -23,6 +24,7 @@ export function RecipientTableRow({
   canManage,
   updatingStatus,
   onStatusChange,
+  onView,
   onEdit,
 }: RecipientTableRowProps) {
   const title = getFamilyTitle(recipient);
@@ -87,21 +89,31 @@ export function RecipientTableRow({
         />
       </td>
 
-      {/* Kolom 6: Aksi */}
-      {canManage && (
-        <td className="px-4 py-3">
-          <div className="flex items-center justify-end gap-1">
+      <td className="px-4 py-3">
+        <div className="flex items-center justify-end gap-1">
+          <button
+            type="button"
+            onClick={() => onView(recipient)}
+            aria-label="Lihat detail"
+            title="Lihat detail"
+            className={ACTION_DEFAULT}
+          >
+            <Eye className="h-4 w-4" />
+          </button>
+
+          {canManage && (
             <button
               type="button"
               onClick={() => onEdit(recipient)}
               aria-label="Edit"
+              title="Edit"
               className={ACTION_DEFAULT}
             >
               <Pencil className="h-4 w-4" />
             </button>
-          </div>
-        </td>
-      )}
+          )}
+        </div>
+      </td>
     </tr>
   );
 }

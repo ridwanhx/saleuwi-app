@@ -12,6 +12,8 @@ import { Pagination } from "../shared/pagination";
 import { RecipientFiltersBar } from "./recipient-filters-bar";
 import { RecipientListHeader } from "./recipient-list-header";
 import { RecipientTable } from "./recipient-table";
+import { RecipientDetailModal } from "../modals/recipient-detail-modal";
+import { RecipientSummaryCards } from "./recipient-summary-cards";
 
 /** Komposisi halaman penerima bansos: state & logika ada di _hooks, tampilan di komponen anak. */
 export function RecipientListView({ canManage = false }: { canManage?: boolean }) {
@@ -20,6 +22,7 @@ export function RecipientListView({ canManage = false }: { canManage?: boolean }
   const activePrograms = useMemo(() => programs.filter((p) => p.isAktif), [programs]);
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [viewingRecipient, setViewingRecipient] = useState<Recipient | null>(null);
   const [editingRecipient, setEditingRecipient] = useState<Recipient | null>(null);
 
   const handleRefresh = () => data.refresh(true);
@@ -31,6 +34,13 @@ export function RecipientListView({ canManage = false }: { canManage?: boolean }
         canCreate={canManage}
         onRefresh={handleRefresh}
         onCreate={() => setIsCreateOpen(true)}
+      />
+
+      <RecipientSummaryCards
+        items={data.items}
+        totalItems={data.totalItems}
+        activeProgramsCount={activePrograms.length}
+        loading={data.loading}
       />
 
       <Card>
@@ -58,6 +68,7 @@ export function RecipientListView({ canManage = false }: { canManage?: boolean }
             updatingStatusId={data.updatingStatusId}
             canManage={canManage}
             onStatusChange={data.changeStatus}
+            onViewOne={setViewingRecipient}
             onEditOne={setEditingRecipient}
             onResetFilters={data.reset}
           />
@@ -81,6 +92,10 @@ export function RecipientListView({ canManage = false }: { canManage?: boolean }
             programs={activePrograms}
             onClose={() => setIsCreateOpen(false)}
             onSuccess={handleRefresh}
+          />
+          <RecipientDetailModal
+            recipient={viewingRecipient}
+            onClose={() => setViewingRecipient(null)}
           />
           <EditRecipientModal
             open={Boolean(editingRecipient)}

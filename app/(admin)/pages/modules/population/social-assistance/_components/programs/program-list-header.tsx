@@ -27,7 +27,7 @@ export function ProgramListHeader({ loading, canCreate, onRefresh, onCreate }: P
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="outline" onClick={() => router.push(SOCIAL_ASSISTANCE_ROUTES.recipients)}>
           <HandHeart className="h-4 w-4" />
-          Penerima Bansos
+          Penerima
         </Button>
         <Button variant="outline" onClick={onRefresh} disabled={loading}>
           <RefreshCcw className={cn("h-4 w-4", loading && "animate-spin")} />

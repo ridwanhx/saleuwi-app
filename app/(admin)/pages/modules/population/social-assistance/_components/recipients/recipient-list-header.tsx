@@ -27,7 +27,7 @@ export function RecipientListHeader({ loading, canCreate, onRefresh, onCreate }:
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="outline" onClick={() => router.push(SOCIAL_ASSISTANCE_ROUTES.programs)}>
           <Landmark className="h-4 w-4" />
-          Program Bansos
+          Program
         </Button>
         <Button variant="outline" onClick={onRefresh} disabled={loading}>
           <RefreshCcw className={cn("h-4 w-4", loading && "animate-spin")} />
