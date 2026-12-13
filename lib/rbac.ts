@@ -19,7 +19,18 @@ export type PermissionCode =
   | "bansos:read"
   | "bansos:manage"
   | "audit:read"
-  | "attachments:upload";
+  | "attachments:upload"
+  | "iuran:read"
+  | "iuran:manage"
+  | "tagihan:read"
+  | "tagihan:manage"
+  | "pembayaran:read"
+  | "pembayaran:create"
+  | "pembayaran:verify"
+  | "kas:read"
+  | "kas:manage"
+  | "laporan_keuangan:read"
+  | "laporan_keuangan:manage";
 
 export const ROLE_PERMISSIONS: Record<RoleCode, readonly PermissionCode[]> = {
   KETUA_RW: [
@@ -33,6 +44,10 @@ export const ROLE_PERMISSIONS: Record<RoleCode, readonly PermissionCode[]> = {
     "roles:assign",
     "bansos:read",
     "audit:read",
+    "iuran:read",
+    "tagihan:read",
+    "kas:read",
+    "laporan_keuangan:read",
   ],
   KETUA_RT: [
     "residents:read",
@@ -41,10 +56,24 @@ export const ROLE_PERMISSIONS: Record<RoleCode, readonly PermissionCode[]> = {
     "users:read",
     "bansos:read",
     "audit:read",
+    "iuran:read",
+    "tagihan:read",
+    "kas:read",
+    "laporan_keuangan:read",
   ],
   BENDAHARA: [
     "residents:read", // terbatas untuk kebutuhan tagihan
     "kk:read",
+    "iuran:read",
+    "iuran:manage", 
+    "tagihan:read", 
+    "tagihan:manage", 
+    "pembayaran:read", 
+    "pembayaran:verify", 
+    "kas:read", 
+    "kas:manage", 
+    "laporan_keuangan:read", 
+    "laporan_keuangan:manage",
   ],
   SEKRETARIS: [
     "residents:read",
@@ -66,5 +95,10 @@ export const ROLE_PERMISSIONS: Record<RoleCode, readonly PermissionCode[]> = {
     "residents:read", // hanya KK sendiri (LevelScope.SELF)
     "kk:read",
     "bansos:read",
+    "tagihan:read", 
+    "pembayaran:read", 
+    "pembayaran:create", 
+    "kas:read",
+    "laporan_keuangan:read",
   ],
 };
