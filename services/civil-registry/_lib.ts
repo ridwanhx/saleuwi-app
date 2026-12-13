@@ -42,9 +42,9 @@ export function normalizeDate(raw: Date, errorCode: string): Date {
   return raw;
 }
 
-// KP-11: nomor KK dimasking secara default (tampil 4 digit terakhir)
 export function maskNoKk(noKk: string): string {
-  return "*".repeat(12) + noKk.slice(-4);
+  if (noKk.length <= 8) return "********";
+  return `${noKk.slice(0, 6)}${"*".repeat(noKk.length - 10)}${noKk.slice(-4)}`;
 }
 
 export async function assertRtExists(rtId: string) {

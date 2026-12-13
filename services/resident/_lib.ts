@@ -28,8 +28,10 @@ export type WargaProfile = {
   noHp: string | null;
 };
 
-// KP-11: NIK dimasking default (tampil 4 digit terakhir)
-export const maskNik = (nik: string) => "*".repeat(12) + nik.slice(-4);
+export function maskNik(nik: string): string {
+  if (nik.length <= 8) return "********";
+  return `${nik.slice(0, 6)}${"*".repeat(nik.length - 10)}${nik.slice(-4)}`;
+}
 
 export function maskNoKkValue(noKk: string): string {
   if (noKk.length <= 8) return "********";

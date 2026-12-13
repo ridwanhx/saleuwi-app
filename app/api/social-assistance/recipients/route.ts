@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { StatusBansos } from "@/app/generated/prisma/enums";
 import { extractAuditContext } from "@/lib/audit-context";
-import { getScopeFilters, requirePermission } from "@/lib/authorize";
+import { getScopeFilters, hasPermission, requirePermission } from "@/lib/authorize";
 import prisma from "@/lib/prisma";
 import { createRecipient } from "@/services/social-assistance/recipient/create-recipient";
 import { retrieveRecipients } from "@/services/social-assistance/recipient/retrieve-recipients";
@@ -10,6 +10,7 @@ import { respond } from "../_lib";
 export async function GET(req: Request) {
   try {
     const { user, matchedRoles } = await requirePermission("bansos:read");
+    const maskNoKk = !hasPermission(user, "residents:read_sensitive");
     const scope = getScopeFilters(user, matchedRoles);
 
     const { searchParams } = new URL(req.url);
@@ -23,6 +24,7 @@ export async function GET(req: Request) {
 
     const result = await retrieveRecipients({
       scope,
+      maskNoKk,
       programBansosId: searchParams.get("programBansosId") || undefined,
       kkId: searchParams.get("kkId") || undefined,
       rtId: searchParams.get("rtId") || undefined,
