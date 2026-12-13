@@ -85,3 +85,16 @@ export function serializeTarif<T extends { nominal: bigint }>(row: T) {
     nominal: Number(row.nominal),
   };
 }
+
+export function normalizePeriode(raw: string): Date {
+  const cleaned = raw.trim();
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(cleaned)) {
+    throw new Error("INVALID_PERIODE");
+  }
+  const [year, month] = cleaned.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, 1));
+}
+
+export function defaultJatuhTempo(periode: Date): Date {
+  return new Date(Date.UTC(periode.getUTCFullYear(), periode.getUTCMonth(), 10));
+}
