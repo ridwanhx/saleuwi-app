@@ -32,6 +32,10 @@ enum LevelScope {
   @@map("level_scope")
 }
 
+// ==========================================
+// KEPENDUDUKAN
+// ==========================================
+
 enum StatusKk {
   AKTIF
   NONAKTIF
@@ -117,6 +121,72 @@ enum OutboxStatus {
 }
 
 
+// ==========================================
+// KEUANGAN
+// ==========================================
+enum StatusLangganan {
+  AKTIF
+  BERHENTI
+
+  @@map("status_langganan")
+}
+
+enum AlasanBerhentiLangganan {
+  WARGA_PINDAH
+  WARGA_MENINGGAL
+  KK_NONAKTIF
+  MANUAL
+
+  @@map("alasan_berhenti_langganan")
+}
+
+enum StatusTagihan {
+  BELUM_BAYAR
+  MENUNGGU_VERIFIKASI
+  LUNAS
+  DIBATALKAN
+  DIHENTIKAN
+
+  @@map("status_tagihan")
+}
+
+enum MetodePembayaran {
+  QRIS_MIDTRANS
+  TRANSFER_MANUAL
+  TUNAI
+
+  @@map("metode_pembayaran")
+}
+
+enum StatusPembayaran {
+  PENDING
+  BERHASIL
+  GAGAL
+  KEDALUWARSA
+  DIBATALKAN
+
+  @@map("status_pembayaran")
+}
+
+enum ArahTransaksi {
+  MASUK
+  KELUAR
+
+  @@map("arah_transaksi")
+}
+
+enum StatusLaporan {
+  DRAFT
+  FINAL
+  DIPUBLIKASIKAN
+
+  @@map("status_laporan")
+}
+
+
+// ==========================================
+// MASTER DATA
+// ==========================================
 model User {
   id               String     @id @default(uuid(7)) @db.Uuid
   nik              String?    @unique @db.VarChar(20)
@@ -133,10 +203,14 @@ model User {
   updatedAt        DateTime   @updatedAt @map("updated_at") @db.Timestamptz
   deletedAt        DateTime?  @map("deleted_at") @db.Timestamptz
 
-  userRoles          UserRole[]
-  berkasDiunggah     Berkas[]
-  catatanStatusWarga WargaStatusHistory[]
-  auditLogs AuditLog[] @relation("AuditLogActor")
+  userRoles                UserRole[]
+  berkasDiunggah           Berkas[]
+  catatanStatusWarga       WargaStatusHistory[]
+  auditLogs                AuditLog[]               @relation("AuditLogActor")
+  pembayaranDiajukan       Pembayaran[]             @relation("PembayaranPengaju")
+  pembayaranDiverifikasi   Pembayaran[]             @relation("PembayaranVerifikator")
+  transaksiKasDicatat      TransaksiKas[]
+  laporanBulananDihasilkan LaporanKeuanganBulanan[]
 
   warga Warga? @relation(fields: [wargaId], references: [id], onDelete: SetNull)
 
@@ -198,6 +272,9 @@ model UserRole {
   @@map("user_roles")
 }
 
+// ==========================================
+// KEPENDUDUKAN
+// ==========================================
 model Rw {
   id            String   @id @default(uuid(7)) @db.Uuid
   kode          String   @unique @db.VarChar(20)
@@ -229,6 +306,10 @@ model Rt {
   settings      RtSetting[]
   kartuKeluarga KartuKeluarga[]
   auditLogs AuditLog[]
+  jenisIuran        JenisIuran[]
+  kategoriTransaksi KategoriTransaksi[]
+  transaksiKas      TransaksiKas[]
+  laporanBulanan    LaporanKeuanganBulanan[]
 
   @@unique([rwId, nomor])
   @@map("rt")
@@ -259,6 +340,9 @@ model Berkas {
   
   riwayatStatusWarga WargaStatusHistory[]
   penerimaBansos PenerimaBansos[]
+  pembayaranManual   PembayaranManual[]
+  transaksiKas       TransaksiKas[]
+  laporanBulanan     LaporanKeuanganBulanan[]
 
   uploader User @relation(fields: [diunggahOleh], references: [id], onDelete: Restrict)
 
@@ -313,6 +397,9 @@ model KartuKeluarga {
   rt             Rt               @relation(fields: [rtId], references: [id], onDelete: Restrict)
   warga          Warga[]
   penerimaBansos PenerimaBansos[]
+  langgananIuran LanggananIuran[]
+  tagihan        Tagihan[]
+  pembayaran     Pembayaran[]
 
   @@index([rtId, status, deletedAt])
   @@map("kartu_keluarga")
@@ -407,6 +494,10 @@ model PenerimaBansos {
   @@map("penerima_bansos")
 }
 
+
+// ==========================================
+// RIWAYAT
+// ==========================================
 model AuditLog {
   id         String   @id @default(uuid(7)) @db.Uuid
   actorId    String?  @map("actor_id") @db.Uuid
@@ -451,4 +542,246 @@ model OutboxEvent {
   @@index([status, createdAt])
   @@index([eventType, aggregateId])
   @@map("outbox_events")
+}
+
+
+// ==========================================
+// MODUL KEUANGAN
+// ==========================================
+model JenisIuran {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  rtId      String    @map("rt_id") @db.Uuid
+  kode      String    @db.VarChar(20)
+  nama      String    @db.VarChar(100)
+  isAktif   Boolean   @default(true) @map("is_aktif")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  rt             Rt               @relation(fields: [rtId], references: [id], onDelete: Restrict)
+  tarifIuran     TarifIuran[]
+  langgananIuran LanggananIuran[]
+  tagihan        Tagihan[]
+
+  @@unique([rtId, kode])
+  @@map("jenis_iuran")
+}
+
+model TarifIuran {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  jenisIuranId   String    @map("jenis_iuran_id") @db.Uuid
+  namaKategori   String    @map("nama_kategori") @db.VarChar(60)
+  nominal        BigInt
+  berlakuMulai   DateTime  @map("berlaku_mulai") @db.Date
+  berlakuSampai  DateTime? @map("berlaku_sampai") @db.Date
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  jenisIuran     JenisIuran       @relation(fields: [jenisIuranId], references: [id], onDelete: Restrict)
+  langgananIuran LanggananIuran[]
+
+  @@unique([id, jenisIuranId])
+  @@map("tarif_iuran")
+}
+
+model LanggananIuran {
+  id             String                   @id @default(uuid(7)) @db.Uuid
+  kkId           String                   @map("kk_id") @db.Uuid
+  jenisIuranId   String                   @map("jenis_iuran_id") @db.Uuid
+  tarifIuranId   String                   @map("tarif_iuran_id") @db.Uuid
+  tanggalMulai   DateTime                 @map("tanggal_mulai") @db.Date
+  tanggalBerhenti DateTime?               @map("tanggal_berhenti") @db.Date
+  status         StatusLangganan          @default(AKTIF)
+  alasanBerhenti AlasanBerhentiLangganan? @map("alasan_berhenti")
+  createdAt      DateTime                 @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime                 @updatedAt @map("updated_at") @db.Timestamptz
+
+  kartuKeluarga KartuKeluarga @relation(fields: [kkId], references: [id], onDelete: Restrict)
+  jenisIuran    JenisIuran    @relation(fields: [jenisIuranId], references: [id], onDelete: Restrict)
+  tarifIuran    TarifIuran    @relation(fields: [tarifIuranId, jenisIuranId], references: [id, jenisIuranId], onDelete: Restrict)
+  tagihan       Tagihan[]
+
+  @@index([kkId, status])
+  @@map("langganan_iuran")
+}
+
+model Tagihan {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  kkId           String        @map("kk_id") @db.Uuid
+  jenisIuranId   String        @map("jenis_iuran_id") @db.Uuid
+  langgananId    String?       @map("langganan_id") @db.Uuid
+  periode        DateTime      @db.Date
+  nominal        BigInt
+  jatuhTempo     DateTime      @map("jatuh_tempo") @db.Date
+  status         StatusTagihan @default(BELUM_BAYAR)
+  lunasPada      DateTime?     @map("lunas_pada") @db.Timestamptz
+  dihentikanPada DateTime?     @map("dihentikan_pada") @db.Timestamptz
+  alasanHenti    String?       @map("alasan_henti") @db.Text
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  kartuKeluarga     KartuKeluarga     @relation(fields: [kkId], references: [id], onDelete: Restrict)
+  jenisIuran        JenisIuran        @relation(fields: [jenisIuranId], references: [id], onDelete: Restrict)
+  langganan         LanggananIuran?   @relation(fields: [langgananId], references: [id], onDelete: SetNull)
+  pembayaranTagihan PembayaranTagihan[]
+
+  @@unique([kkId, jenisIuranId, periode])
+  @@index([kkId, status])
+  @@index([status, jatuhTempo])
+  @@map("tagihan")
+}
+
+model Pembayaran {
+  id                String           @id @default(uuid(7)) @db.Uuid
+  kkId              String           @map("kk_id") @db.Uuid
+  metode            MetodePembayaran
+  status            StatusPembayaran @default(PENDING)
+  totalBayar        BigInt           @map("total_bayar")
+  biayaLayanan      BigInt           @default(0) @map("biaya_layanan")
+  diajukanOleh      String           @map("diajukan_oleh") @db.Uuid
+  dibayarPada       DateTime?        @map("dibayar_pada") @db.Timestamptz
+  diverifikasiOleh  String?          @map("diverifikasi_oleh") @db.Uuid
+  diverifikasiPada  DateTime?        @map("diverifikasi_pada") @db.Timestamptz
+  catatanVerifikasi String?          @map("catatan_verifikasi") @db.Text
+  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime         @updatedAt @map("updated_at") @db.Timestamptz
+
+  kartuKeluarga     KartuKeluarga       @relation(fields: [kkId], references: [id], onDelete: Restrict)
+  pengaju           User                @relation("PembayaranPengaju", fields: [diajukanOleh], references: [id], onDelete: Restrict)
+  verifikator       User?               @relation("PembayaranVerifikator", fields: [diverifikasiOleh], references: [id], onDelete: SetNull)
+  pembayaranTagihan PembayaranTagihan[]
+  midtrans          PembayaranMidtrans?
+  manual            PembayaranManual?
+  transaksiKas      TransaksiKas?
+
+  @@index([kkId, createdAt(sort: Desc)])
+  @@index([status])
+  @@map("pembayaran")
+}
+
+model PembayaranTagihan {
+  pembayaranId        String @map("pembayaran_id") @db.Uuid
+  tagihanId           String @map("tagihan_id") @db.Uuid
+  nominalDialokasikan BigInt @map("nominal_dialokasikan")
+
+  pembayaran Pembayaran @relation(fields: [pembayaranId], references: [id], onDelete: Cascade)
+  tagihan    Tagihan    @relation(fields: [tagihanId], references: [id], onDelete: Restrict)
+
+  @@id([pembayaranId, tagihanId])
+  @@map("pembayaran_tagihan")
+}
+
+model PembayaranMidtrans {
+  pembayaranId      String    @id @map("pembayaran_id") @db.Uuid
+  orderId           String    @unique @map("order_id") @db.VarChar(64)
+  transactionId     String?   @unique @map("transaction_id") @db.VarChar(64)
+  paymentType       String    @default("qris") @map("payment_type") @db.VarChar(30)
+  grossAmount       BigInt    @map("gross_amount")
+  transactionStatus String    @map("transaction_status") @db.VarChar(30)
+  fraudStatus       String?   @map("fraud_status") @db.VarChar(20)
+  qrString          String?   @map("qr_string") @db.Text
+  qrUrl             String?   @map("qr_url") @db.Text
+  expiryTime        DateTime  @map("expiry_time") @db.Timestamptz
+  settlementTime    DateTime? @map("settlement_time") @db.Timestamptz
+  responsTerakhir   Json?     @map("respons_terakhir")
+
+  pembayaran Pembayaran @relation(fields: [pembayaranId], references: [id], onDelete: Cascade)
+
+  @@map("pembayaran_midtrans")
+}
+
+model MidtransNotifikasiLog {
+  id                String    @id @default(uuid(7)) @db.Uuid
+  orderId           String    @map("order_id") @db.VarChar(64)
+  statusCode        String    @map("status_code") @db.VarChar(10)
+  transactionStatus String    @map("transaction_status") @db.VarChar(30)
+  signatureValid    Boolean   @map("signature_valid")
+  payload           Json
+  diterimaPada      DateTime  @default(now()) @map("diterima_pada") @db.Timestamptz
+  diprosesPada      DateTime? @map("diproses_pada") @db.Timestamptz
+  hasil             String    @db.VarChar(30)
+
+  @@unique([orderId, statusCode, transactionStatus])
+  @@index([orderId])
+  @@map("midtrans_notifikasi_log")
+}
+
+model PembayaranManual {
+  pembayaranId    String   @id @map("pembayaran_id") @db.Uuid
+  berkasId        String   @map("berkas_id") @db.Uuid
+  bankPengirim    String?  @map("bank_pengirim") @db.VarChar(60)
+  namaPengirim    String?  @map("nama_pengirim") @db.VarChar(100)
+  tanggalTransfer DateTime @map("tanggal_transfer") @db.Date
+
+  pembayaran Pembayaran @relation(fields: [pembayaranId], references: [id], onDelete: Cascade)
+  berkas     Berkas     @relation(fields: [berkasId], references: [id], onDelete: Restrict)
+
+  @@map("pembayaran_manual")
+}
+
+model KategoriTransaksi {
+  id       String         @id @default(uuid(7)) @db.Uuid
+  rtId     String?        @map("rt_id") @db.Uuid
+  kode     String         @db.VarChar(30)
+  nama     String         @db.VarChar(100)
+  arah     ArahTransaksi
+  parentId String?        @map("parent_id") @db.Uuid
+
+  rt           Rt?                 @relation(fields: [rtId], references: [id], onDelete: Restrict)
+  parent       KategoriTransaksi?  @relation("KategoriTransaksiHierarki", fields: [parentId], references: [id], onDelete: SetNull)
+  children     KategoriTransaksi[] @relation("KategoriTransaksiHierarki")
+  transaksiKas TransaksiKas[]
+
+  @@unique([rtId, kode])
+  @@map("kategori_transaksi")
+}
+
+model TransaksiKas {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  rtId          String   @map("rt_id") @db.Uuid
+  tanggal       DateTime @db.Date
+  kategoriId    String   @map("kategori_id") @db.Uuid
+  nominal       BigInt
+  deskripsi     String   @db.Text
+  pihakTerkait  String?  @map("pihak_terkait") @db.VarChar(150)
+  pembayaranId  String?  @unique @map("pembayaran_id") @db.Uuid
+  berkasId      String?  @map("berkas_id") @db.Uuid
+  koreksiDariId String?  @map("koreksi_dari_id") @db.Uuid
+  dicatatOleh   String   @map("dicatat_oleh") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  rt          Rt                @relation(fields: [rtId], references: [id], onDelete: Restrict)
+  kategori    KategoriTransaksi @relation(fields: [kategoriId], references: [id], onDelete: Restrict)
+  pembayaran  Pembayaran?       @relation(fields: [pembayaranId], references: [id], onDelete: Restrict)
+  berkas      Berkas?           @relation(fields: [berkasId], references: [id], onDelete: SetNull)
+  koreksiDari TransaksiKas?     @relation("TransaksiKasKoreksi", fields: [koreksiDariId], references: [id], onDelete: Restrict)
+  koreksi     TransaksiKas[]    @relation("TransaksiKasKoreksi")
+  pencatat    User              @relation(fields: [dicatatOleh], references: [id], onDelete: Restrict)
+
+  @@index([rtId, tanggal])
+  @@index([kategoriId])
+  @@map("transaksi_kas")
+}
+
+model LaporanKeuanganBulanan {
+  id                String        @id @default(uuid(7)) @db.Uuid
+  rtId              String        @map("rt_id") @db.Uuid
+  periode           DateTime      @db.Date
+  saldoAwal         BigInt        @map("saldo_awal")
+  totalMasuk        BigInt        @map("total_masuk")
+  totalKeluar       BigInt        @map("total_keluar")
+  saldoAkhir        BigInt        @map("saldo_akhir")
+  status            StatusLaporan @default(DRAFT)
+  dihasilkanOleh    String        @map("dihasilkan_oleh") @db.Uuid
+  dipublikasikanPada DateTime?    @map("dipublikasikan_pada") @db.Timestamptz
+  berkasId          String?       @map("berkas_id") @db.Uuid
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  rt         Rt      @relation(fields: [rtId], references: [id], onDelete: Restrict)
+  penghasil  User    @relation(fields: [dihasilkanOleh], references: [id], onDelete: Restrict)
+  berkas     Berkas? @relation(fields: [berkasId], references: [id], onDelete: SetNull)
+
+  @@unique([rtId, periode])
+  @@map("laporan_keuangan_bulanan")
 }
