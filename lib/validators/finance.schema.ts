@@ -1,3 +1,4 @@
+import { AlasanBerhentiLangganan } from "@/app/generated/prisma/enums";
 import { z } from "zod";
 
 export const createJenisIuranSchema = z.object({
@@ -82,4 +83,37 @@ export const closeTarifIuranSchema = z.object({
   berlakuSampai: z
     .string({ message: "Tanggal berakhir tarif wajib diisi" })
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal harus YYYY-MM-DD"),
+});
+
+export const subscribeDuesSchema = z.object({
+  kkId: z.string({ message: "KK wajib dipilih" }).uuid("Format kkId tidak valid"),
+  jenisIuranId: z
+    .string({ message: "Jenis iuran wajib dipilih" })
+    .uuid("Format jenisIuranId tidak valid"),
+  tarifIuranId: z
+    .string({ message: "Tarif iuran wajib dipilih" })
+    .uuid("Format tarifIuranId tidak valid"),
+  tanggalMulai: z
+    .string({ message: "Tanggal mulai wajib diisi" })
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal harus YYYY-MM-DD"),
+});
+
+export const stopSubscriptionSchema = z.object({
+  tanggalBerhenti: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal harus YYYY-MM-DD")
+    .optional(),
+  alasan: z.nativeEnum(AlasanBerhentiLangganan).optional(),
+});
+
+export const generateMonthlyBillsSchema = z.object({
+  rtId: z.string({ message: "RT wajib dipilih" }).uuid("Format rtId tidak valid"),
+  periode: z
+    .string({ message: "Periode wajib diisi" })
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Format periode harus YYYY-MM"),
+  jatuhTempo: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal harus YYYY-MM-DD")
+    .optional(),
+  jenisIuranId: z.string().uuid("Format jenisIuranId tidak valid").optional(),
 });

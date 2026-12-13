@@ -21,6 +21,24 @@ const ERROR_MAP: Record<string, { status: number; message: string }> = {
     status: 409,
     message: "Jenis iuran masih memiliki langganan aktif",
   },
+  KK_ID_REQUIRED: { status: 400, message: "ID Kartu Keluarga wajib diisi" },
+  SUBSCRIPTION_ID_REQUIRED: { status: 400, message: "ID langganan wajib diisi" },
+  INVALID_PERIODE: { status: 400, message: "Format periode harus YYYY-MM" },
+  INVALID_JATUH_TEMPO: { status: 400, message: "Tanggal jatuh tempo tidak valid" },
+  INVALID_TANGGAL_BERHENTI: { status: 400, message: "Tanggal berhenti tidak valid" },
+  KK_NOT_FOUND: { status: 404, message: "Kartu Keluarga tidak ditemukan" },
+  SUBSCRIPTION_NOT_FOUND: { status: 404, message: "Langganan iuran tidak ditemukan" },
+  KK_NOT_ACTIVE: { status: 409, message: "Kartu Keluarga berstatus tidak aktif" },
+  DUES_TYPE_INACTIVE: { status: 409, message: "Jenis iuran sedang tidak aktif" },
+  RT_MISMATCH: { status: 409, message: "RT Kartu Keluarga dan jenis iuran tidak cocok" },
+  SUBSCRIPTION_ALREADY_ACTIVE: {
+    status: 409,
+    message: "KK sudah memiliki langganan aktif untuk jenis iuran ini",
+  },
+  SUBSCRIPTION_ALREADY_STOPPED: {
+    status: 409,
+    message: "Langganan iuran sudah dihentikan",
+  },
 };
 
 export function financeErrorResponse(
