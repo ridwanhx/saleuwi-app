@@ -2,6 +2,7 @@ import { StatusKk } from "@/app/generated/prisma/enums";
 import type { AuditContext } from "@/lib/audit-context";
 import prisma from "@/lib/prisma";
 import { recordAuditLog } from "@/services/audit.service";
+import { recordOutboxEvent } from "@/services/outbox.service";
 import { normalizeDate, normalizeRequiredText, STATUS_WARGA_AKTIF } from "./_lib";
 
 export async function deactivateKartuKeluarga(
@@ -17,8 +18,8 @@ export async function deactivateKartuKeluarga(
   const alasanNonaktif = normalizeRequiredText(payload.alasan, 500, "ALASAN_REQUIRED");
   const tanggal = normalizeDate(payload.tanggal ?? new Date(), "INVALID_TANGGAL");
 
-  const existingKk = await prisma.kartuKeluarga.findUnique({
-    where: { id: kkId },
+  const existingKk = await prisma.kartuKeluarga.findFirst({
+    where: { id: kkId, deletedAt: null },
     select: {
       id: true,
       status: true,
@@ -77,6 +78,19 @@ export async function deactivateKartuKeluarga(
       },
       ipAddress: auditContext?.ipAddress ?? null,
       userAgent: auditContext?.userAgent ?? null,
+    });
+
+    await recordOutboxEvent(tx, {
+      eventType: "kk.deactivated",
+      aggregateId: updated.id,
+      rwId: existingKk.rt.rwId,
+      rtId: existingKk.rtId,
+      payload: {
+        kkId: updated.id,
+        reason: "MANUAL_DEACTIVATION",
+        alasanNonaktif: updated.alasanNonaktif,
+        effectiveDate: tanggal.toISOString(),
+      },
     });
 
     return updated;

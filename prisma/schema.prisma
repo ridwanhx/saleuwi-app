@@ -108,6 +108,14 @@ enum StatusBansos {
   @@map("status_bansos")
 }
 
+enum OutboxStatus {
+  PENDING
+  PROCESSED
+  FAILED
+
+  @@map("outbox_status")
+}
+
 
 model User {
   id               String     @id @default(uuid(7)) @db.Uuid
@@ -425,4 +433,22 @@ model AuditLog {
   @@index([rwId, createdAt(sort: Desc)])
   @@index([createdAt(sort: Desc)])
   @@map("audit_logs")
+}
+
+model OutboxEvent {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  eventType   String       @map("event_type") @db.VarChar(80)
+  aggregateId String       @map("aggregate_id") @db.Uuid
+  rwId        String?      @map("rw_id") @db.Uuid
+  rtId        String?      @map("rt_id") @db.Uuid
+  payload     Json
+  status      OutboxStatus @default(PENDING)
+  attempts    Int          @default(0)
+  lastError   String?      @map("last_error") @db.Text
+  processedAt DateTime?    @map("processed_at") @db.Timestamptz
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([status, createdAt])
+  @@index([eventType, aggregateId])
+  @@map("outbox_events")
 }

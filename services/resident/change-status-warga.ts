@@ -1,7 +1,8 @@
-import { HubunganKeluarga, StatusWarga } from "@/app/generated/prisma/enums";
+import { HubunganKeluarga, StatusKk, StatusWarga } from "@/app/generated/prisma/enums";
 import { normalizeDate, normalizeOptionalText } from "../civil-registry/_lib";
 import prisma from "@/lib/prisma";
 import { recordAuditLog } from "@/services/audit.service";
+import { recordOutboxEvent } from "@/services/outbox.service";
 import { assertKkAktif, assertNoActiveHead, STATUS_AKTIF, STATUS_KELUAR } from "./_lib";
 
 export async function changeStatusWarga(
@@ -40,6 +41,7 @@ export async function changeStatusWarga(
       kartuKeluarga: {
         select: {
           rtId: true,
+          status: true,
           rt: { select: { rwId: true } },
         },
       },
@@ -86,7 +88,6 @@ export async function changeStatusWarga(
       data: {
         status: payload.status,
         statusSejak: tanggalEfektif,
-        // kepala lama diturunkan agar KK tak punya dua kepala (list KK mengambil 1 kepala)
         ...(mustReplaceHead ? { hubunganKeluarga: HubunganKeluarga.LAINNYA } : {}),
         riwayatStatus: {
           create: {
@@ -126,6 +127,77 @@ export async function changeStatusWarga(
       userAgent: auditContext?.userAgent ?? null,
     });
 
-    return updated;
+    await recordOutboxEvent(tx, {
+      eventType: "warga.status_changed",
+      aggregateId: updated.id,
+      rwId: warga.kartuKeluarga.rt.rwId,
+      rtId: warga.kartuKeluarga.rtId,
+      payload: {
+        wargaId: updated.id,
+        kkId: updated.kkId,
+        previousStatus: warga.status,
+        newStatus: updated.status,
+        isHead,
+        kepalaBaruId: payload.kepalaBaruId ?? null,
+        effectiveDate: tanggalEfektif.toISOString(),
+      },
+    });
+
+    let kkAutoDeactivated = false;
+    if (keluar && warga.kartuKeluarga.status === StatusKk.AKTIF) {
+      const remainingActive = await tx.warga.count({
+        where: { kkId: warga.kkId, status: { in: STATUS_AKTIF } },
+      });
+
+      if (remainingActive === 0) {
+        const alasanNonaktif = `Otomatis dinonaktifkan: tidak ada anggota aktif tersisa (${warga.namaLengkap} ${payload.status.toLowerCase()})`;
+
+        const deactivatedKk = await tx.kartuKeluarga.update({
+          where: { id: warga.kkId },
+          data: {
+            status: StatusKk.NONAKTIF,
+            dinonaktifkanPada: tanggalEfektif,
+            alasanNonaktif,
+          },
+          select: { id: true, status: true, dinonaktifkanPada: true, alasanNonaktif: true },
+        });
+
+        await recordAuditLog(tx, {
+          actorId: dicatatOleh,
+          actorRole: auditContext?.actorRole ?? null,
+          rwId: warga.kartuKeluarga.rt.rwId,
+          rtId: warga.kartuKeluarga.rtId,
+          aksi: "KK_DEACTIVATED",
+          entitas: "kartu_keluarga",
+          entitasId: deactivatedKk.id,
+          ringkasan: "Menonaktifkan Kartu Keluarga secara otomatis (0 anggota aktif)",
+          dataLama: { status: warga.kartuKeluarga.status },
+          dataBaru: {
+            status: deactivatedKk.status,
+            alasanNonaktif: deactivatedKk.alasanNonaktif,
+            dinonaktifkanPada: deactivatedKk.dinonaktifkanPada?.toISOString() ?? null,
+          },
+          ipAddress: auditContext?.ipAddress ?? null,
+          userAgent: auditContext?.userAgent ?? null,
+        });
+
+        await recordOutboxEvent(tx, {
+          eventType: "kk.deactivated",
+          aggregateId: deactivatedKk.id,
+          rwId: warga.kartuKeluarga.rt.rwId,
+          rtId: warga.kartuKeluarga.rtId,
+          payload: {
+            kkId: deactivatedKk.id,
+            reason: "NO_ACTIVE_MEMBERS",
+            triggeredByWargaId: updated.id,
+            effectiveDate: tanggalEfektif.toISOString(),
+          },
+        });
+
+        kkAutoDeactivated = true;
+      }
+    }
+
+    return { ...updated, kkAutoDeactivated };
   });
 }
