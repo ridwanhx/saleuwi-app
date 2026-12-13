@@ -39,6 +39,49 @@ const ERROR_MAP: Record<string, { status: number; message: string }> = {
     status: 409,
     message: "Langganan iuran sudah dihentikan",
   },
+
+  BERKAS_ID_REQUIRED: { status: 400, message: "ID berkas wajib diisi" },
+  USER_ID_REQUIRED: { status: 400, message: "ID pengguna wajib diisi" },
+  TAGIHAN_ID_REQUIRED: { status: 400, message: "ID tagihan wajib diisi" },
+  TAGIHAN_IDS_REQUIRED: { status: 400, message: "Minimal pilih satu tagihan" },
+  PAYMENT_ID_REQUIRED: { status: 400, message: "ID pembayaran wajib diisi" },
+  CATEGORY_ID_REQUIRED: { status: 400, message: "ID kategori wajib diisi" },
+  TRANSACTION_ID_REQUIRED: { status: 400, message: "ID transaksi wajib diisi" },
+  INVALID_TANGGAL_TRANSFER: { status: 400, message: "Tanggal transfer tidak valid" },
+  INVALID_TANGGAL: { status: 400, message: "Tanggal transaksi tidak valid" },
+  INVALID_START_DATE: { status: 400, message: "Tanggal mulai tidak valid" },
+  INVALID_END_DATE: { status: 400, message: "Tanggal akhir tidak valid" },
+  INVALID_DATE_RANGE: { status: 400, message: "Tanggal akhir harus >= tanggal mulai" },
+  INVALID_BANK_NAME: { status: 400, message: "Nama bank tidak valid" },
+  INVALID_SENDER_NAME: { status: 400, message: "Nama pengirim tidak valid" },
+  INVALID_DESKRIPSI: { status: 400, message: "Deskripsi transaksi tidak valid" },
+  INVALID_PIHAK_TERKAIT: { status: 400, message: "Pihak terkait tidak valid" },
+  ALASAN_REQUIRED: { status: 400, message: "Alasan wajib diisi" },
+  REJECTION_REASON_REQUIRED: { status: 400, message: "Alasan penolakan wajib diisi" },
+  BERKAS_NOT_FOUND: { status: 404, message: "Berkas tidak ditemukan" },
+  PAYMENT_NOT_FOUND: { status: 404, message: "Data pembayaran tidak ditemukan" },
+  CATEGORY_NOT_FOUND: { status: 404, message: "Kategori transaksi tidak ditemukan" },
+  TRANSACTION_NOT_FOUND: { status: 404, message: "Transaksi kas tidak ditemukan" },
+  DEFAULT_CATEGORY_NOT_FOUND: {
+    status: 500,
+    message: "Kategori default sistem belum tersedia",
+  },
+  TAGIHAN_NOT_ELIGIBLE: {
+    status: 409,
+    message: "Sebagian tagihan tidak valid atau bukan berstatus BELUM_BAYAR",
+  },
+  TAGIHAN_CONFLICT: {
+    status: 409,
+    message: "Status tagihan berubah saat diproses, silakan muat ulang",
+  },
+  PAYMENT_ALREADY_PROCESSED: {
+    status: 409,
+    message: "Pembayaran ini sudah diverifikasi sebelumnya",
+  },
+  TRANSACTION_ALREADY_REVERSED: {
+    status: 409,
+    message: "Transaksi ini sudah pernah dikoreksi sebelumnya",
+  },
 };
 
 export function financeErrorResponse(
