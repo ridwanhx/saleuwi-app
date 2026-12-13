@@ -82,6 +82,17 @@ const ERROR_MAP: Record<string, { status: number; message: string }> = {
     status: 409,
     message: "Transaksi ini sudah pernah dikoreksi sebelumnya",
   },
+
+  REPORT_ID_REQUIRED: { status: 400, message: "ID laporan wajib diisi" },
+  REPORT_NOT_FOUND: { status: 404, message: "Laporan bulanan tidak ditemukan" },
+  REPORT_ALREADY_FINALIZED: {
+    status: 409,
+    message: "Laporan sudah dikunci (FINAL/DIPUBLIKASIKAN) dan tidak dapat diubah",
+  },
+  REPORT_ALREADY_PUBLISHED: {
+    status: 409,
+    message: "Laporan sudah dipublikasikan",
+  },
 };
 
 export function financeErrorResponse(

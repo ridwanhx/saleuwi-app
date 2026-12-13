@@ -180,3 +180,18 @@ export const reverseCashTransactionSchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal harus YYYY-MM-DD")
     .optional(),
 });
+
+export const generateMonthlyReportSchema = z.object({
+  rtId: z.string({ message: "RT wajib dipilih" }).uuid("Format rtId tidak valid"),
+  periode: z
+    .string({ message: "Periode wajib diisi" })
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Format periode harus YYYY-MM"),
+  berkasId: z.string().uuid("Format berkasId tidak valid").nullable().optional(),
+});
+
+export const updateMonthlyReportStatusSchema = z.object({
+  action: z.enum(["FINALIZE", "PUBLISH"], {
+    message: "Aksi harus FINALIZE atau PUBLISH",
+  }),
+  berkasId: z.string().uuid("Format berkasId tidak valid").nullable().optional(),
+});
