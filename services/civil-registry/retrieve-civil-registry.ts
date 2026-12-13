@@ -1,6 +1,7 @@
 import { Prisma } from "@/app/generated/prisma/client";
 import { StatusKk } from "@/app/generated/prisma/enums";
 import prisma from "@/lib/prisma";
+import { decryptNoKk, hashNoKk } from "@/lib/nik-crypto";
 import { maskNoKk, STATUS_WARGA_AKTIF } from "./_lib";
 
 type KkScopeFilter = {
@@ -16,6 +17,7 @@ export async function retrieveKartuKeluarga(options?: {
   page?: number;
   pageSize?: number;
   maskNoKk?: boolean;
+  includeDeleted?: boolean;
   scope?: KkScopeFilter;
 }) {
   const page = Math.max(1, Math.floor(options?.page ?? 1));
@@ -41,8 +43,11 @@ export async function retrieveKartuKeluarga(options?: {
     }
   }
 
+  const isFullNoKk = Boolean(search && /^\d{16}$/.test(search));
+
   const where: Prisma.KartuKeluargaWhereInput = {
     AND: [
+      ...(options?.includeDeleted ? [] : [{ deletedAt: null }]),
       ...(scopeOr.length > 0 ? [{ OR: scopeOr }] : []),
       ...(options?.rtId ? [{ rtId: options.rtId }] : []),
       ...(options?.status ? [{ status: options.status }] : []),
@@ -50,7 +55,7 @@ export async function retrieveKartuKeluarga(options?: {
         ? [
             {
               OR: [
-                { noKk: { contains: search } },
+                ...(isFullNoKk ? [{ noKkHash: hashNoKk(search) }] : []),
                 { alamatJalan: { contains: search, mode: "insensitive" as const } },
                 {
                   warga: {
@@ -74,7 +79,7 @@ export async function retrieveKartuKeluarga(options?: {
       select: {
         id: true,
         rtId: true,
-        noKk: true,
+        noKkEnc: true,
         alamatJalan: true,
         blok: true,
         nomorRumah: true,
@@ -95,12 +100,15 @@ export async function retrieveKartuKeluarga(options?: {
     }),
   ]);
 
-  const data = rows.map(({ warga, _count, noKk, ...kk }) => ({
-    ...kk,
-    noKk: shouldMask ? maskNoKk(noKk) : noKk,
-    kepalaKeluarga: warga[0] ?? null,
-    jumlahJiwa: _count.warga,
-  }));
+  const data = rows.map(({ warga, _count, noKkEnc, ...kk }) => {
+    const plainNoKk = decryptNoKk(noKkEnc);
+    return {
+      ...kk,
+      noKk: shouldMask ? maskNoKk(plainNoKk) : plainNoKk,
+      kepalaKeluarga: warga[0] ?? null,
+      jumlahJiwa: _count.warga,
+    };
+  });
 
   return { data, total, page, pageSize };
 }

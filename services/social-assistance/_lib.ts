@@ -1,4 +1,5 @@
 import { Prisma } from "@/app/generated/prisma/client";
+import { decryptNoKk } from "@/lib/nik-crypto";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -91,7 +92,7 @@ export const RECIPIENT_SELECT = {
   kartuKeluarga: {
     select: {
       id: true,
-      noKk: true,
+      noKkEnc: true,
       alamatJalan: true,
       nomorRumah: true,
       status: true,
@@ -114,6 +115,8 @@ export type RecipientRow = Prisma.PenerimaBansosGetPayload<{
 }>;
 
 export function formatRecipient(row: RecipientRow, shouldMask: boolean) {
+  const plainNoKk = decryptNoKk(row.kartuKeluarga.noKkEnc);
+
   return {
     id: row.id,
     programBansosId: row.programBansosId,
@@ -127,9 +130,7 @@ export function formatRecipient(row: RecipientRow, shouldMask: boolean) {
     program: row.programBansos,
     familyCard: {
       id: row.kartuKeluarga.id,
-      noKk: shouldMask
-        ? maskFamilyCardNumber(row.kartuKeluarga.noKk)
-        : row.kartuKeluarga.noKk,
+      noKk: shouldMask ? maskFamilyCardNumber(plainNoKk) : plainNoKk,
       alamatJalan: row.kartuKeluarga.alamatJalan,
       nomorRumah: row.kartuKeluarga.nomorRumah,
       status: row.kartuKeluarga.status,

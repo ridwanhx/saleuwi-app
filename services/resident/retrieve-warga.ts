@@ -1,7 +1,7 @@
 import { Prisma } from "@/app/generated/prisma/client";
 import { HubunganKeluarga, StatusKk, StatusWarga } from "@/app/generated/prisma/enums";
 import { HEAD_FIRST_ORDER, maskNik, maskNoKkValue, NIK_REGEX } from "./_lib";
-import { decryptNik, hashNik } from "@/lib/nik-crypto";
+import { decryptNik, decryptNoKk, hashNik, hashNoKk } from "@/lib/nik-crypto";
 import prisma from "@/lib/prisma";
 
 type ScopeFilter = {
@@ -10,18 +10,17 @@ type ScopeFilter = {
   kkId: string | null;
 };
 
-export async function retrieveWarga(
-  params: {
-    rtId?: string;
-    kkId?: string;
-    status?: StatusWarga;
-    kkStatus?: StatusKk;
-    search?: string;
-    page?: number;
-    pageSize?: number;
-    maskNik?: boolean;
-    scope?: ScopeFilter;
-  }) {
+export async function retrieveWarga(params: {
+  rtId?: string;
+  kkId?: string;
+  status?: StatusWarga;
+  kkStatus?: StatusKk;
+  search?: string;
+  page?: number;
+  pageSize?: number;
+  maskNik?: boolean;
+  scope?: ScopeFilter;
+}) {
   const page = Math.max(1, Math.floor(params?.page ?? 1));
   const pageSize = Math.min(100, Math.max(1, Math.floor(params?.pageSize ?? 20)));
   const search = params?.search?.trim();
@@ -44,8 +43,11 @@ export async function retrieveWarga(
     }
   }
 
-    const where: Prisma.WargaWhereInput = {
+  const isSixteenDigits = Boolean(search && NIK_REGEX.test(search));
+
+  const where: Prisma.WargaWhereInput = {
     AND: [
+      { kartuKeluarga: { deletedAt: null } },
       ...(scopeOr.length > 0 ? [{ OR: scopeOr }] : []),
       ...(params?.rtId ? [{ kartuKeluarga: { rtId: params.rtId } }] : []),
       ...(params?.kkId ? [{ kkId: params.kkId }] : []),
@@ -56,8 +58,12 @@ export async function retrieveWarga(
             {
               OR: [
                 { namaLengkap: { contains: search, mode: "insensitive" as const } },
-                { kartuKeluarga: { noKk: { contains: search } } },
-                ...(NIK_REGEX.test(search) ? [{ nikHash: hashNik(search) }] : []),
+                ...(isSixteenDigits
+                  ? [
+                      { nikHash: hashNik(search) },
+                      { kartuKeluarga: { noKkHash: hashNoKk(search) } },
+                    ]
+                  : []),
               ],
             },
           ]
@@ -127,8 +133,11 @@ export async function retrieveWargaGroupedByKk(params: {
     ...(params.status ? { status: params.status } : {}),
   };
 
+  const isSixteenDigits = Boolean(search && NIK_REGEX.test(search));
+
   const kkWhere: Prisma.KartuKeluargaWhereInput = {
     AND: [
+      { deletedAt: null },
       ...(scopeConditions.length > 0 ? [{ OR: scopeConditions }] : []),
       ...(params.rtId ? [{ rtId: params.rtId }] : []),
       ...(params.kkId ? [{ id: params.kkId }] : []),
@@ -138,7 +147,7 @@ export async function retrieveWargaGroupedByKk(params: {
         ? [
             {
               OR: [
-                { noKk: { contains: search, mode: "insensitive" as const } },
+                ...(isSixteenDigits ? [{ noKkHash: hashNoKk(search) }] : []),
                 { alamatJalan: { contains: search, mode: "insensitive" as const } },
                 {
                   warga: {
@@ -163,7 +172,7 @@ export async function retrieveWargaGroupedByKk(params: {
       take: pageSize,
       select: {
         id: true,
-        noKk: true,
+        noKkEnc: true,
         alamatJalan: true,
         nomorRumah: true,
         status: true,
@@ -188,6 +197,7 @@ export async function retrieveWargaGroupedByKk(params: {
   ]);
 
   const data = kkRows.map((kk) => {
+    const plainNoKk = decryptNoKk(kk.noKkEnc);
     const anggota = kk.warga
       .map((w) => {
         const plainNik = decryptNik(w.nikEnc);
@@ -214,7 +224,7 @@ export async function retrieveWargaGroupedByKk(params: {
 
     return {
       kkId: kk.id,
-      noKk: shouldMask ? maskNoKkValue(kk.noKk) : kk.noKk,
+      noKk: shouldMask ? maskNoKkValue(plainNoKk) : plainNoKk,
       alamatJalan: kk.alamatJalan,
       nomorRumah: kk.nomorRumah,
       rt: kk.rt,

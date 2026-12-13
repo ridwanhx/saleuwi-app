@@ -289,7 +289,8 @@ model RefPekerjaan {
 model KartuKeluarga {
   id                 String    @id @default(uuid(7)) @db.Uuid
   rtId               String    @map("rt_id") @db.Uuid
-  noKk               String    @unique @map("no_kk") @db.VarChar(16)
+  noKkEnc            Bytes     @map("no_kk_enc") @db.ByteA
+  noKkHash           String    @unique @map("no_kk_hash") @db.Char(64)
   alamatJalan        String    @map("alamat_jalan") @db.VarChar(150)
   blok               String?   @db.VarChar(20)
   nomorRumah         String    @map("nomor_rumah") @db.VarChar(20)
@@ -299,12 +300,13 @@ model KartuKeluarga {
   tanggalTerdaftar   DateTime  @map("tanggal_terdaftar") @db.Date
   dinonaktifkanPada  DateTime? @map("dinonaktifkan_pada") @db.Date
   alasanNonaktif     String?   @map("alasan_nonaktif") @db.Text
+  deletedAt          DateTime? @map("deleted_at") @db.Timestamptz
 
-  rt    Rt      @relation(fields: [rtId], references: [id], onDelete: Restrict)
-  warga Warga[]
+  rt             Rt               @relation(fields: [rtId], references: [id], onDelete: Restrict)
+  warga          Warga[]
   penerimaBansos PenerimaBansos[]
 
-  @@index([rtId, status])
+  @@index([rtId, status, deletedAt])
   @@map("kartu_keluarga")
 }
 

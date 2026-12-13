@@ -1,6 +1,10 @@
 import assert from "node:assert";
 import { createCipheriv, createDecipheriv, createHmac, randomBytes } from "node:crypto";
 
+export const hashNoKk = (noKk: string): string => hashNik(noKk);
+export const encryptNoKk = (noKk: string): Uint8Array<ArrayBuffer> => encryptNik(noKk);
+export const decryptNoKk = (data: Uint8Array): string => decryptNik(data);
+
 // Kunci 32 byte (hex 64 karakter). Buat: openssl rand -hex 32
 function key(name: "NIK_ENC_KEY" | "NIK_HASH_KEY"): Buffer {
   const k = Buffer.from(process.env[name] ?? "", "hex");

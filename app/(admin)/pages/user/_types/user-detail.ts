@@ -1,4 +1,4 @@
-import type { retrieveUserById } from "@/services/user.service";
+import { retrieveUserById } from "@/services/user/retrieve-user-by-id";
 
 export type UserDetail = Awaited<ReturnType<typeof retrieveUserById>>;
 

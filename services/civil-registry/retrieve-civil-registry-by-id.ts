@@ -1,21 +1,25 @@
 import prisma from "@/lib/prisma";
 import { maskNoKk } from "./_lib";
+import { decryptNoKk } from "@/lib/nik-crypto";
 
 export async function retrieveKartuKeluargaById(
   id: string,
-  options?: { maskNoKk?: boolean }
+  options?: { maskNoKk?: boolean; includeDeleted?: boolean }
 ) {
   const kkId = id.trim();
   if (!kkId) {
     throw new Error("KK_ID_REQUIRED");
   }
 
-  const kk = await prisma.kartuKeluarga.findUnique({
-    where: { id: kkId },
+  const kk = await prisma.kartuKeluarga.findFirst({
+    where: {
+      id: kkId,
+      ...(options?.includeDeleted ? {} : { deletedAt: null }),
+    },
     select: {
       id: true,
       rtId: true,
-      noKk: true,
+      noKkEnc: true,
       alamatJalan: true,
       blok: true,
       nomorRumah: true,
@@ -51,5 +55,10 @@ export async function retrieveKartuKeluargaById(
     throw new Error("KK_NOT_FOUND");
   }
 
-  return (options?.maskNoKk ?? true) ? { ...kk, noKk: maskNoKk(kk.noKk) } : kk;
+  const plainNoKk = decryptNoKk(kk.noKkEnc);
+  const { noKkEnc: _, ...rest } = kk;
+  return {
+    ...rest,
+    noKk: (options?.maskNoKk ?? true) ? maskNoKk(plainNoKk) : plainNoKk,
+  };
 }

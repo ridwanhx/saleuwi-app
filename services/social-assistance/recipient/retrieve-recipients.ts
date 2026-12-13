@@ -1,5 +1,6 @@
 import { Prisma } from "@/app/generated/prisma/client";
 import { HubunganKeluarga, StatusBansos } from "@/app/generated/prisma/enums";
+import { hashNoKk } from "@/lib/nik-crypto";
 import prisma from "@/lib/prisma";
 import {
   formatRecipient,
@@ -40,8 +41,11 @@ export async function retrieveRecipients(params: {
     if (scope.kkId) scopeConditions.push({ kkId: scope.kkId });
   }
 
+  const isFullNoKk = Boolean(search && /^\d{16}$/.test(search));
+
   const where: Prisma.PenerimaBansosWhereInput = {
     AND: [
+      { kartuKeluarga: { deletedAt: null } },
       ...(scopeConditions.length > 0 ? [{ OR: scopeConditions }] : []),
       ...(params.programBansosId ? [{ programBansosId: params.programBansosId }] : []),
       ...(params.kkId ? [{ kkId: params.kkId }] : []),
@@ -53,7 +57,7 @@ export async function retrieveRecipients(params: {
               OR: [
                 { noReferensi: { contains: search, mode: "insensitive" as const } },
                 { programBansos: { nama: { contains: search, mode: "insensitive" as const } } },
-                { kartuKeluarga: { noKk: { contains: search, mode: "insensitive" as const } } },
+                ...(isFullNoKk ? [{ kartuKeluarga: { noKkHash: hashNoKk(search) } }] : []),
                 {
                   kartuKeluarga: {
                     warga: {

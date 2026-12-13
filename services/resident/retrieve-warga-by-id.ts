@@ -1,10 +1,12 @@
-import { decryptNik } from "@/lib/nik-crypto";
+import { decryptNik, decryptNoKk } from "@/lib/nik-crypto";
 import prisma from "@/lib/prisma";
-import { maskNik } from "./_lib";
+import { maskNik, maskNoKkValue } from "./_lib";
 
 export async function retrieveWargaById(id: string, options?: { maskNik?: boolean }) {
   const wargaId = id.trim();
   if (!wargaId) throw new Error("WARGA_ID_REQUIRED");
+
+  const shouldMask = options?.maskNik ?? true;
 
   const warga = await prisma.warga.findUnique({
     where: { id: wargaId },
@@ -34,7 +36,7 @@ export async function retrieveWargaById(id: string, options?: { maskNik?: boolea
       kartuKeluarga: {
         select: {
           id: true,
-          noKk: true,
+          noKkEnc: true,
           rtId: true,
           status: true,
           rt: {
@@ -67,7 +69,17 @@ export async function retrieveWargaById(id: string, options?: { maskNik?: boolea
 
   if (!warga) throw new Error("WARGA_NOT_FOUND");
 
-  const { nikEnc, ...rest } = warga;
+  const { nikEnc, kartuKeluarga, ...rest } = warga;
   const nik = decryptNik(nikEnc);
-  return { ...rest, nik: (options?.maskNik ?? true) ? maskNik(nik) : nik };
+  const { noKkEnc, ...kkRest } = kartuKeluarga;
+  const plainNoKk = decryptNoKk(noKkEnc);
+
+  return {
+    ...rest,
+    nik: shouldMask ? maskNik(nik) : nik,
+    kartuKeluarga: {
+      ...kkRest,
+      noKk: shouldMask ? maskNoKkValue(plainNoKk) : plainNoKk,
+    },
+  };
 }

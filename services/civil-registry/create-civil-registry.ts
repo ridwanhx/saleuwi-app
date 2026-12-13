@@ -1,5 +1,12 @@
 import prisma from "@/lib/prisma";
-import { assertRtExists, normalizeDate, normalizeNoKk, normalizeOptionalText, normalizeRequiredText } from "./_lib";
+import { encryptNoKk, hashNoKk } from "@/lib/nik-crypto";
+import {
+  assertRtExists,
+  normalizeDate,
+  normalizeNoKk,
+  normalizeOptionalText,
+  normalizeRequiredText,
+} from "./_lib";
 import { StatusKk } from "@/app/generated/prisma/enums";
 
 export async function createKartuKeluarga(payload: {
@@ -16,6 +23,7 @@ export async function createKartuKeluarga(payload: {
   if (!rtId) throw new Error("RT_ID_REQUIRED");
 
   const noKk = normalizeNoKk(payload.noKk);
+  const noKkHash = hashNoKk(noKk);
   const alamatJalan = normalizeRequiredText(payload.alamatJalan, 150, "INVALID_ALAMAT");
   const nomorRumah = normalizeRequiredText(payload.nomorRumah, 20, "INVALID_NOMOR_RUMAH");
   const blok = normalizeOptionalText(payload.blok, 20, "INVALID_BLOK");
@@ -27,13 +35,17 @@ export async function createKartuKeluarga(payload: {
 
   await assertRtExists(rtId);
 
-  const existing = await prisma.kartuKeluarga.findUnique({ where: { noKk } });
+  const existing = await prisma.kartuKeluarga.findUnique({
+    where: { noKkHash },
+    select: { id: true },
+  });
   if (existing) throw new Error("NO_KK_ALREADY_EXISTS");
 
-  return await prisma.kartuKeluarga.create({
+  const created = await prisma.kartuKeluarga.create({
     data: {
       rtId,
-      noKk,
+      noKkEnc: encryptNoKk(noKk),
+      noKkHash,
       alamatJalan,
       blok,
       nomorRumah,
@@ -45,7 +57,6 @@ export async function createKartuKeluarga(payload: {
     select: {
       id: true,
       rtId: true,
-      noKk: true,
       alamatJalan: true,
       blok: true,
       nomorRumah: true,
@@ -54,4 +65,6 @@ export async function createKartuKeluarga(payload: {
       tanggalTerdaftar: true,
     },
   });
+
+  return { ...created, noKk };
 }

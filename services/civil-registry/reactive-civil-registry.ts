@@ -1,4 +1,5 @@
 import { StatusKk } from "@/app/generated/prisma/enums";
+import { decryptNoKk } from "@/lib/nik-crypto";
 import prisma from "@/lib/prisma";
 
 export async function reactivateKartuKeluarga(id: string) {
@@ -7,8 +8,8 @@ export async function reactivateKartuKeluarga(id: string) {
     throw new Error("KK_ID_REQUIRED");
   }
 
-  const existingKk = await prisma.kartuKeluarga.findUnique({
-    where: { id: kkId },
+  const existingKk = await prisma.kartuKeluarga.findFirst({
+    where: { id: kkId, deletedAt: null },
     select: { id: true, status: true },
   });
 
@@ -20,7 +21,7 @@ export async function reactivateKartuKeluarga(id: string) {
     throw new Error("KK_ALREADY_ACTIVE");
   }
 
-  return await prisma.kartuKeluarga.update({
+  const { noKkEnc, ...rest } = await prisma.kartuKeluarga.update({
     where: { id: kkId },
     data: {
       status: StatusKk.AKTIF,
@@ -29,10 +30,12 @@ export async function reactivateKartuKeluarga(id: string) {
     },
     select: {
       id: true,
-      noKk: true,
+      noKkEnc: true,
       status: true,
       dinonaktifkanPada: true,
       alasanNonaktif: true,
     },
   });
+
+  return { ...rest, noKk: decryptNoKk(noKkEnc) };
 }

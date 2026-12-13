@@ -12,6 +12,7 @@ type UserTableProps = {
   hasActiveFilter: boolean;
   selectedIds: Set<string>;
   updatingStatusId: string | null;
+  canManage?: boolean;
   onSelectAll: (checked: boolean) => void;
   onToggleOne: (id: string) => void;
   onStatusChange: (id: string, next: UserStatus) => void;

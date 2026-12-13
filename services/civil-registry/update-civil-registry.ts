@@ -1,7 +1,14 @@
 import { Prisma } from "@/app/generated/prisma/client";
 import { StatusKk } from "@/app/generated/prisma/enums";
 import prisma from "@/lib/prisma";
-import { assertRtExists, normalizeDate, normalizeNoKk, normalizeOptionalText, normalizeRequiredText } from "./_lib";
+import { decryptNoKk, encryptNoKk, hashNoKk } from "@/lib/nik-crypto";
+import {
+  assertRtExists,
+  normalizeDate,
+  normalizeNoKk,
+  normalizeOptionalText,
+  normalizeRequiredText,
+} from "./_lib";
 
 export async function updateKartuKeluarga(
   id: string,
@@ -21,9 +28,9 @@ export async function updateKartuKeluarga(
     throw new Error("KK_ID_REQUIRED");
   }
 
-  const existingKk = await prisma.kartuKeluarga.findUnique({
-    where: { id: kkId },
-    select: { id: true, rtId: true, noKk: true, status: true },
+  const existingKk = await prisma.kartuKeluarga.findFirst({
+    where: { id: kkId, deletedAt: null },
+    select: { id: true, rtId: true, noKkHash: true, status: true },
   });
 
   if (!existingKk) {
@@ -47,13 +54,15 @@ export async function updateKartuKeluarga(
 
   if (payload.noKk !== undefined) {
     const noKk = normalizeNoKk(payload.noKk);
-    if (noKk !== existingKk.noKk) {
+    const noKkHash = hashNoKk(noKk);
+    if (noKkHash !== existingKk.noKkHash) {
       const duplicate = await prisma.kartuKeluarga.findFirst({
-        where: { noKk, NOT: { id: kkId } },
+        where: { noKkHash, NOT: { id: kkId } },
         select: { id: true },
       });
       if (duplicate) throw new Error("NO_KK_ALREADY_EXISTS");
-      data.noKk = noKk;
+      data.noKkEnc = encryptNoKk(noKk);
+      data.noKkHash = noKkHash;
     }
   }
 
@@ -78,13 +87,13 @@ export async function updateKartuKeluarga(
     data.tanggalTerdaftar = normalizeDate(payload.tanggalTerdaftar, "INVALID_TANGGAL_TERDAFTAR");
   }
 
-  return await prisma.kartuKeluarga.update({
+  const { noKkEnc, ...rest } = await prisma.kartuKeluarga.update({
     where: { id: kkId },
     data,
     select: {
       id: true,
       rtId: true,
-      noKk: true,
+      noKkEnc: true,
       alamatJalan: true,
       blok: true,
       nomorRumah: true,
@@ -94,4 +103,6 @@ export async function updateKartuKeluarga(
       tanggalTerdaftar: true,
     },
   });
+
+  return { ...rest, noKk: decryptNoKk(noKkEnc) };
 }

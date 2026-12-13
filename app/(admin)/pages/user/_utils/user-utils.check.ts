@@ -26,6 +26,7 @@ const payload = toUserPayload({
   email: "  ",
   noHp: "",
   status: "AKTIF",
+  password: "",
 });
 assert.deepEqual(payload, {
   nik: "123",

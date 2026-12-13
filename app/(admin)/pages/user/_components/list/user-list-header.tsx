@@ -5,6 +5,7 @@ import { Plus, RefreshCcw } from "lucide-react";
 
 type UserListHeaderProps = {
   loading: boolean;
+  canCreate?: boolean;
   onRefresh: () => void;
   onCreate: () => void;
 };

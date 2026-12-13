@@ -1,3 +1,4 @@
+import { decryptNoKk } from "@/lib/nik-crypto";
 import prisma from "@/lib/prisma";
 
 export async function retrieveUserById(
@@ -37,7 +38,7 @@ export async function retrieveUserById(
           kartuKeluarga: {
             select: {
               id: true,
-              noKk: true,
+              noKkEnc: true,
               rt: {
                 select: {
                   id: true,
@@ -83,5 +84,22 @@ export async function retrieveUserById(
     throw new Error("USER_NOT_FOUND");
   }
 
-  return user;
+  if (!user.warga?.kartuKeluarga) {
+    return {
+      ...user,
+      warga: user.warga ? { ...user.warga, kartuKeluarga: null } : null,
+    };
+  }
+
+  const { noKkEnc, ...kkRest } = user.warga.kartuKeluarga;
+  return {
+    ...user,
+    warga: {
+      ...user.warga,
+      kartuKeluarga: {
+        ...kkRest,
+        noKk: decryptNoKk(noKkEnc),
+      },
+    },
+  };
 }
