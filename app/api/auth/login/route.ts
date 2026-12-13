@@ -1,17 +1,33 @@
 import { NextResponse } from "next/server";
 import { authenticateUser } from "@/services/auth.service";
 import { createSession } from "@/lib/session";
+import {
+  checkRateLimit,
+  getClientIp,
+  rateLimitExceededResponse,
+} from "@/lib/rate-limit";
+import { loginSchema } from "@/lib/validators/auth.schema";
+import { parseJsonBody } from "@/lib/validators/parse-json";
 import { errorResponse } from "../_lib/errors";
 
-// Body: { identifier, password } — identifier boleh NIK, email, atau no. HP
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
-
-    const user = await authenticateUser({
-      identifier: String(body.identifier ?? ""),
-      password: String(body.password ?? ""),
+    const ip = getClientIp(req);
+    const rate = checkRateLimit({
+      key: `auth:login:${ip}`,
+      limit: 10,
+      windowMs: 60 * 1000, // 10 request per 1 menit
     });
+    if (!rate.allowed) {
+      return rateLimitExceededResponse(rate);
+    }
+
+    const parsed = await parseJsonBody(req, loginSchema);
+    if (!parsed.success) {
+      return parsed.response;
+    }
+
+    const user = await authenticateUser(parsed.data);
     await createSession(user.id);
 
     return NextResponse.json(

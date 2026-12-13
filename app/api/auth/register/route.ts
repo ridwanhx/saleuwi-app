@@ -1,19 +1,37 @@
 import { NextResponse } from "next/server";
 import { registerUser } from "@/services/auth.service";
+import {
+  checkRateLimit,
+  getClientIp,
+  rateLimitExceededResponse,
+} from "@/lib/rate-limit";
+import { registerSchema } from "@/lib/validators/auth.schema";
+import { parseJsonBody } from "@/lib/validators/parse-json";
 import { errorResponse } from "../_lib/errors";
 
-// Registrasi / aktivasi akun warga. Body: { nik, tanggalLahir (yyyy-mm-dd), password, email?, noHp? }
-// Tidak otomatis login: setelah berhasil, pengguna login lewat POST /api/auth/login.
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
+    const ip = getClientIp(req);
+    const rate = checkRateLimit({
+      key: `auth:register:${ip}`,
+      limit: 5,
+      windowMs: 15 * 60 * 1000, // 5 request per 15 menit
+    });
+    if (!rate.allowed) {
+      return rateLimitExceededResponse(rate);
+    }
+
+    const parsed = await parseJsonBody(req, registerSchema);
+    if (!parsed.success) {
+      return parsed.response;
+    }
 
     const user = await registerUser({
-      nik: String(body.nik ?? ""),
-      tanggalLahir: new Date(body.tanggalLahir),
-      password: String(body.password ?? ""),
-      email: body.email == null ? null : String(body.email),
-      noHp: body.noHp == null ? null : String(body.noHp),
+      nik: parsed.data.nik,
+      tanggalLahir: parsed.data.tanggalLahir,
+      password: parsed.data.password,
+      email: parsed.data.email ?? null,
+      noHp: parsed.data.noHp ?? null,
     });
 
     return NextResponse.json(
