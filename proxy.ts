@@ -10,7 +10,7 @@ const isSafeInternalPath = (p: string | null): p is string =>
   !!p && p.startsWith("/") && !p.startsWith("//") && !isUnder(p, PUBLIC_PAGES);
 
 const PUBLIC_PAGES = ["/auth"];
-const PUBLIC_APIS = ["/api/auth/login", "/api/auth/register", "/api/auth/logout"];
+const PUBLIC_APIS = ["/api/auth/login", "/api/auth/register", "/api/auth/logout", "/api/webhooks/midtrans",];
 const GUEST_ONLY = ["/auth/login", "/auth/register"];
 
 const isUnder = (pathname: string, bases: string[]) =>

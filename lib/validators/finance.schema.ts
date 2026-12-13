@@ -195,3 +195,10 @@ export const updateMonthlyReportStatusSchema = z.object({
   }),
   berkasId: z.string().uuid("Format berkasId tidak valid").nullable().optional(),
 });
+
+export const createQrisPaymentSchema = z.object({
+  kkId: z.string({ message: "KK wajib dipilih" }).uuid("Format kkId tidak valid"),
+  tagihanIds: z
+    .array(z.string().uuid("Format tagihanId tidak valid"))
+    .min(1, "Minimal pilih satu tagihan"),
+});
