@@ -98,3 +98,20 @@ export function normalizePeriode(raw: string): Date {
 export function defaultJatuhTempo(periode: Date): Date {
   return new Date(Date.UTC(periode.getUTCFullYear(), periode.getUTCMonth(), 10));
 }
+
+export function normalizePositiveRupiah(
+  raw: number | bigint,
+  errorCode = "INVALID_NOMINAL"
+): bigint {
+  const val = normalizeNonNegativeRupiah(raw, errorCode);
+  if (val <= BigInt(0)) throw new Error(errorCode);
+  return val;
+}
+
+export function normalizeOptionalText(
+  raw: string | null | undefined,
+  max: number,
+  errorCode: string
+): string | null {
+  return raw?.trim() ? normalizeRequiredText(raw, max, errorCode) : null;
+}
