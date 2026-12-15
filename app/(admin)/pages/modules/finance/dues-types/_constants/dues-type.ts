@@ -13,8 +13,8 @@ export const DUES_TYPE_PAGE_SIZE = 10;
 export const DUES_TYPE_FETCH_LIMIT = 100;
 
 export const DUES_TYPE_ROUTES = {
-  list: "/pages/finance/dues-types",
-  detail: (id: string) => `/pages/finance/dues-types/detail/${id}`,
+  list: "/pages/modules/finance/dues-types",
+  detail: (id: string) => `/pages/modules/finance/dues-types/detail/${id}`,
 } as const;
 
 export const TARIFF_STATUS_META = {

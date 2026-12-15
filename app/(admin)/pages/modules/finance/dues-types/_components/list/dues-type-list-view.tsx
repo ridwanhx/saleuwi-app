@@ -1,7 +1,7 @@
 "use client";
 
 import { Card, CardContent } from "@/components/ui/card";
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useDuesTypeFilters } from "../../_hooks/use-dues-type-filters";
 import { useDuesTypes } from "../../_hooks/use-dues-types";
 import type { DuesType } from "../../_types/dues-type";
@@ -15,12 +15,32 @@ import { DuesTypeListHeader } from "./dues-type-list-header";
 import { DuesTypePagination } from "./dues-type-pagination";
 import { DuesTypeStatsGrid } from "./dues-type-stats-grid";
 import { DuesTypeTable } from "./dues-type-table";
+import { duesTypeApi } from "../../_services/dues-type-api";
 
 /** Komposisi halaman daftar jenis iuran: state & logika ada di _hooks, tampilan di komponen anak. */
 export function DuesTypeListView({ canManage = false }: { canManage?: boolean }) {
   const data = useDuesTypes();
   const filters = useDuesTypeFilters(data.duesTypes);
-  const rtOptions = useMemo(() => getRtOptions(data.duesTypes), [data.duesTypes]);
+  const [rtOptions, setRtOptions] = useState<Array<{ id: string; label: string }>>([]);
+
+  useEffect(() => {
+  if (!canManage) return;
+  let active = true;
+
+    duesTypeApi
+      .listRts()
+    .then((list) => {
+      if (active) setRtOptions(list);
+    })
+    .catch(() => {
+      // Fallback ke opsi dari data tabel jika gagal
+      if (active) setRtOptions(getRtOptions(data.duesTypes));
+    });
+
+  return () => {
+    active = false;
+  };
+}, [canManage, data.duesTypes]);
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingDuesType, setEditingDuesType] = useState<DuesType | null>(null);

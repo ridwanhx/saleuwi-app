@@ -23,9 +23,35 @@ const withJson = (method: string, body: unknown): RequestInit => ({
   body: JSON.stringify(body),
 });
 
+type RegionRtRow = {
+  id: string;
+  nomor: number;
+  nama?: string | null;
+  rw?: { kode?: string; nama?: string } | null;
+};
+
 const byId = (id: string) => `${BASE}/${encodeURIComponent(id)}`;
 
 export const duesTypeApi = {
+  async listRts(): Promise<Array<{ id: string; label: string }>> {
+    const res = await fetch("/api/regions/rt", { cache: "no-store" });
+    const json = (await res.json()) as {
+      status: boolean;
+      message?: string;
+      data?: RegionRtRow[];
+    };
+    if (!res.ok || !json.status || !Array.isArray(json.data)) {
+      throw new Error(json.message || "Gagal memuat daftar RT");
+    }
+    return json.data.map((rt) => {
+      const rtLabel = `RT ${String(rt.nomor).padStart(2, "0")}`;
+      const rwLabel = rt.rw?.kode ? ` / ${rt.rw.kode}` : "";
+      return {
+        id: rt.id,
+        label: `${rtLabel}${rwLabel}`,
+      };
+    });
+  },
   list: () => request<DuesType[]>(`${BASE}?pageSize=${DUES_TYPE_FETCH_LIMIT}`),
   create: (payload: DuesTypePayload) =>
     request<Partial<DuesType>>(BASE, withJson("POST", payload)),

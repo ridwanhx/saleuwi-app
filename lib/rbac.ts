@@ -64,6 +64,7 @@ export const ROLE_PERMISSIONS: Record<RoleCode, readonly PermissionCode[]> = {
   BENDAHARA: [
     "residents:read", // terbatas untuk kebutuhan tagihan
     "kk:read",
+    "regions:read",
     "iuran:read",
     "iuran:manage", 
     "tagihan:read", 
