@@ -162,7 +162,7 @@ export const navigation: NavGroup[] = [
         href: "/modules/keuangan",
         icon: FolderOpen,
         children: [
-          { title: "Kelola Iuran", href: "/modules/keuangan/iuran" },
+          { title: "Jenis & Tarif Iuran", href: "/pages/modules/finance/dues-types" },
           { title: "Kelola Sumbangan", href: "/modules/keuangan/sumbangan" },
           { title: "Kelola Pengeluaran", href: "/modules/keuangan/pengeluaran" },
         ],
