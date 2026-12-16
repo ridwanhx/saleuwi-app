@@ -48,10 +48,10 @@ export function UserRoleListView({
   const selectedItems = filters.filteredItems.filter((item) => selection.selected.has(item.id));
   const revocableItems = selectedItems.filter((item) => item.isAktif);
 
-  const handleRefresh = async () => {
-    await data.reload();
-    selection.clear();
-  };
+const handleRefresh = async () => {
+  await Promise.all([options.reload(), data.reload()]);
+  selection.clear();
+};
 
   const handleSelectAll = (checked: boolean) => {
     if (checked) selection.set(filters.items.map((item) => item.id));
@@ -71,7 +71,7 @@ export function UserRoleListView({
   return (
     <div className="space-y-6">
       <UserRoleListHeader
-        loading={data.loading}
+        loading={data.loading || options.loading}
         canManage={canManage}
         onRefresh={handleRefresh}
         onAssign={canManage ? () => setIsAssignOpen(true) : undefined}

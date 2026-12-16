@@ -1,24 +1,28 @@
-"use client";
-
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { fetchUserRoleOptionsApi } from "../_services/user-role-api";
-import { UserRoleOptions } from "../_types/user-role";
+import type { UserRoleOptions } from "../_types/user-role";
 
 const EMPTY: UserRoleOptions = { users: [], roles: [], rws: [], rts: [] };
 
-/** Gagal memuat => opsi kosong; modal otomatis fallback ke input UUID. */
 export function useUserRoleOptions() {
   const [options, setOptions] = useState<UserRoleOptions>(EMPTY);
+  const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    fetchUserRoleOptionsApi()
-      .then((data) => !cancelled && setOptions(data))
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
+  const reload = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await fetchUserRoleOptionsApi();
+      setOptions(data);
+    } catch {
+      // biarkan state terakhir atau EMPTY
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  return options;
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+
+  return { ...options, loading, reload };
 }
