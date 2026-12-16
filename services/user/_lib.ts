@@ -1,3 +1,5 @@
+import { Prisma } from "@/app/generated/prisma/client";
+import { LevelScope, StatusUser } from "@/app/generated/prisma/enums";
 import { TargetScope } from "@/lib/authorize";
 import prisma from "@/lib/prisma";
 
@@ -89,4 +91,57 @@ export async function getUserTargetScopes(userId: string): Promise<TargetScope[]
     });
   }
   return scopes;
+}
+
+function getJakartaTodayDate(): Date {
+  const iso = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
+  return new Date(`${iso}T00:00:00.000Z`);
+}
+
+function activeSuperadminRoleWhere(today: Date): Prisma.UserRoleWhereInput {
+  return {
+    isAktif: true,
+    berlakuMulai: { lte: today },
+    OR: [{ berlakuSampai: null }, { berlakuSampai: { gte: today } }],
+    role: {
+      OR: [{ kode: "SUPERADMIN" }, { levelScope: LevelScope.GLOBAL }],
+    },
+  };
+}
+
+export async function isUserActiveSuperadmin(userId: string): Promise<boolean> {
+  const today = getJakartaTodayDate();
+  const count = await prisma.userRole.count({
+    where: {
+      userId,
+      ...activeSuperadminRoleWhere(today),
+    },
+  });
+  return count > 0;
+}
+
+export async function assertUserNotLastActiveSuperadmin(
+  tx: Prisma.TransactionClient,
+  targetUserId: string
+) {
+  const today = getJakartaTodayDate();
+  const roleFilter = activeSuperadminRoleWhere(today);
+
+  const isTargetSuperadmin = await tx.userRole.count({
+    where: { userId: targetUserId, ...roleFilter },
+  });
+  if (isTargetSuperadmin === 0) return;
+
+  const remainingSuperadminUsers = await tx.user.count({
+    where: {
+      id: { not: targetUserId },
+      deletedAt: null,
+      status: StatusUser.AKTIF,
+      userRoles: { some: roleFilter },
+    },
+  });
+
+  if (remainingSuperadminUsers === 0) {
+    throw new Error("CANNOT_DEACTIVATE_LAST_SUPERADMIN");
+  }
 }

@@ -1,4 +1,4 @@
-import { LevelScope, Prisma } from "@/app/generated/prisma/client";
+import { LevelScope, Prisma, StatusUser } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
 
 export const USER_ROLE_SELECT = {
@@ -132,4 +132,34 @@ export async function hasPositionOverlap(
     select: { id: true },
   });
   return Boolean(found);
+}
+
+export async function assertNotLastActiveSuperadmin(
+  tx: Prisma.TransactionClient,
+  excludeUserRoleId: string
+) {
+  const today = normalizeDate(
+    new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" }),
+    "INVALID_DATE_RANGE"
+  );
+
+  const remainingActiveSuperadmins = await tx.userRole.count({
+    where: {
+      id: { not: excludeUserRoleId },
+      isAktif: true,
+      berlakuMulai: { lte: today },
+      OR: [{ berlakuSampai: null }, { berlakuSampai: { gte: today } }],
+      role: {
+        OR: [{ kode: "SUPERADMIN" }, { levelScope: LevelScope.GLOBAL }],
+      },
+      user: {
+        deletedAt: null,
+        status: StatusUser.AKTIF,
+      },
+    },
+  });
+
+  if (remainingActiveSuperadmins === 0) {
+    throw new Error("CANNOT_REVOKE_LAST_SUPERADMIN");
+  }
 }

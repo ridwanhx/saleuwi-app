@@ -1,5 +1,6 @@
 import { StatusUser } from "@/app/generated/prisma/enums";
 import prisma from "@/lib/prisma";
+import { assertUserNotLastActiveSuperadmin } from "./_lib";
 
 export async function softDeleteUser(id: string) {
   const userId = id.trim();
@@ -26,6 +27,8 @@ export async function softDeleteUser(id: string) {
   const now = new Date();
 
   return await prisma.$transaction(async (tx) => {
+    await assertUserNotLastActiveSuperadmin(tx, userId);
+
     await tx.userRole.updateMany({
       where: {
         userId,

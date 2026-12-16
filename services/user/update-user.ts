@@ -1,6 +1,6 @@
 import { StatusUser } from "@/app/generated/prisma/enums";
 import prisma from "@/lib/prisma";
-import { hasUnsafeCharacters, normalizeEmail, normalizeNik, normalizeToE164 } from "./_lib";
+import { assertUserNotLastActiveSuperadmin, hasUnsafeCharacters, normalizeEmail, normalizeNik, normalizeToE164 } from "./_lib";
 
 export async function updateUser(
   id: string,
@@ -134,30 +134,39 @@ export async function updateUser(
     if (duplicateWarga) throw new Error("WARGA_ALREADY_HAS_ACCOUNT");
   }
 
-  return await prisma.user.update({
-    where: { id: userId },
-    data: {
-      ...(payload.nik !== undefined ? { nik: nextNik } : {}),
-      ...(payload.email !== undefined ? { email: nextEmail } : {}),
-      ...(payload.noHp !== undefined ? { noHp: nextNoHp } : {}),
-      ...(payload.wargaId !== undefined ? { wargaId: nextWargaId } : {}),
-      ...(nextPasswordHash !== undefined ? { passwordHash: nextPasswordHash } : {}),
-      ...(payload.status !== undefined ? { status: nextStatus } : {}),
-      ...(payload.emailVerifiedAt !== undefined
-        ? { emailVerifiedAt: payload.emailVerifiedAt }
-        : {}),
-    },
-    select: {
-      id: true,
-      nik: true,
-      email: true,
-      noHp: true,
-      wargaId: true,
-      status: true,
-      emailVerifiedAt: true,
-      lastLoginAt: true,
-      createdAt: true,
-      updatedAt: true,
-    },
+  const isDeactivating =
+    payload.status !== undefined && payload.status !== StatusUser.AKTIF;
+
+  return prisma.$transaction(async (tx) => {
+    if (isDeactivating) {
+      await assertUserNotLastActiveSuperadmin(tx, userId);
+    }
+
+    return tx.user.update({
+      where: { id: userId },
+      data: {
+        ...(payload.nik !== undefined ? { nik: nextNik } : {}),
+        ...(payload.email !== undefined ? { email: nextEmail } : {}),
+        ...(payload.noHp !== undefined ? { noHp: nextNoHp } : {}),
+        ...(payload.wargaId !== undefined ? { wargaId: nextWargaId } : {}),
+        ...(nextPasswordHash !== undefined ? { passwordHash: nextPasswordHash } : {}),
+        ...(payload.status !== undefined ? { status: nextStatus } : {}),
+        ...(payload.emailVerifiedAt !== undefined
+          ? { emailVerifiedAt: payload.emailVerifiedAt }
+          : {}),
+      },
+      select: {
+        id: true,
+        nik: true,
+        email: true,
+        noHp: true,
+        wargaId: true,
+        status: true,
+        emailVerifiedAt: true,
+        lastLoginAt: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
   });
 }

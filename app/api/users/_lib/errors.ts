@@ -20,6 +20,10 @@ const ERROR_STATUS_MAP: Record<string, { status: number; message: string }> = {
   EMAIL_ALREADY_EXISTS: { status: 409, message: "Email sudah terdaftar pada user lain" },
   PHONE_ALREADY_EXISTS: { status: 409, message: "Nomor HP sudah terdaftar pada user lain" },
   WARGA_ALREADY_HAS_ACCOUNT: { status: 409, message: "Warga ini sudah memiliki akun user" },
+  CANNOT_DEACTIVATE_LAST_SUPERADMIN: {
+    status: 409,
+    message: "Tidak dapat menonaktifkan atau menghapus akun Superadmin aktif terakhir",
+  },
 };
 
 export function userErrorResponse(error: unknown, context: string, fallbackMessage: string) {

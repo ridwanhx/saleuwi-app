@@ -1,7 +1,8 @@
 import type { AuditContext } from "@/lib/audit-context";
 import prisma from "@/lib/prisma";
 import { recordAuditLog } from "@/services/audit.service";
-import { normalizeDate, normalizeUuid, USER_ROLE_SELECT } from "./_lib";
+import { assertNotLastActiveSuperadmin, normalizeDate, normalizeUuid, USER_ROLE_SELECT } from "./_lib";
+import { LevelScope } from "@/app/generated/prisma/enums";
 
 export async function revokeUserRole(
   userRoleId: string,
@@ -20,7 +21,7 @@ export async function revokeUserRole(
       rwId: true,
       rtId: true,
       rt: { select: { rwId: true } },
-      role: { select: { kode: true } },
+      role: { select: { kode: true, levelScope: true } },
     },
   });
   if (!existing) throw new Error("USER_ROLE_NOT_FOUND");
@@ -41,6 +42,13 @@ export async function revokeUserRole(
   const logRwId = existing.rwId ?? existing.rt?.rwId ?? null;
 
   return prisma.$transaction(async (tx) => {
+    const isTargetSuperadmin =
+      existing.role.kode === "SUPERADMIN" ||
+      existing.role.levelScope === LevelScope.GLOBAL;
+
+    if (isTargetSuperadmin) {
+      await assertNotLastActiveSuperadmin(tx, id);
+    }
     const revoked = await tx.userRole.update({
       where: { id },
       data: { isAktif: false, berlakuSampai },

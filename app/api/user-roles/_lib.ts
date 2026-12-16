@@ -74,4 +74,9 @@ export const ERROR_RESPONSE_MAP: Record<
     message: "Posisi jabatan pada wilayah dan periode ini sudah diisi oleh pengurus aktif lain.",
     status: 409,
   },
+
+  CANNOT_REVOKE_LAST_SUPERADMIN: {
+    status: 409,
+    message: "Tidak dapat mencabut atau menonaktifkan Superadmin aktif terakhir",
+  },
 };

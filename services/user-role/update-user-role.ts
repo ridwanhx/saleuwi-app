@@ -3,6 +3,7 @@ import type { AuditContext } from "@/lib/audit-context";
 import prisma from "@/lib/prisma";
 import { recordAuditLog } from "@/services/audit.service";
 import {
+  assertNotLastActiveSuperadmin,
   hasOverlap,
   hasPositionOverlap,
   normalizeDate,
@@ -106,6 +107,24 @@ export async function updateUserRole(
       ) {
         throw new Error("POSITION_ALREADY_OCCUPIED");
       }
+    }
+
+    const today = normalizeDate(
+      new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" }),
+      "INVALID_DATE_RANGE"
+    );
+
+    const isTargetSuperadmin =
+      existing.role.kode === "SUPERADMIN" ||
+      existing.role.levelScope === LevelScope.GLOBAL;
+
+    const remainsActiveToday =
+      isAktif &&
+      berlakuMulai <= today &&
+      (berlakuSampai === null || berlakuSampai >= today);
+
+    if (isTargetSuperadmin && !remainsActiveToday) {
+      await assertNotLastActiveSuperadmin(tx, id);
     }
 
     const updated = await tx.userRole.update({
