@@ -1,4 +1,4 @@
- import { LevelScope } from "@/app/generated/prisma/client";
+import { LevelScope } from "@/app/generated/prisma/client";
 import { AssignUserRolePayload, UserRoleFormState } from "../_types/user-role";
 
 export function validateUserRoleForm(
@@ -37,12 +37,15 @@ export function validateUserRoleForm(
   return errors;
 }
 
-export function toAssignUserRolePayload(form: UserRoleFormState): AssignUserRolePayload {
+export function toAssignUserRolePayload(
+  form: UserRoleFormState,
+  selectedScope?: LevelScope
+): AssignUserRolePayload {
   return {
     userId: form.userId.trim(),
     roleId: Number(form.roleId),
-    rwId: form.rwId.trim() || null,
-    rtId: form.rtId.trim() || null,
+    rwId: selectedScope === "SELF" ? null : form.rwId.trim() || null,
+    rtId: selectedScope && selectedScope !== "RT" ? null : form.rtId.trim() || null,
     berlakuMulai: form.berlakuMulai || undefined,
     berlakuSampai: form.berlakuSampai || null,
     deactivatePreviousSameRole: form.deactivatePreviousSameRole,

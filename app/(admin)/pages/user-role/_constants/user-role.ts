@@ -8,9 +8,10 @@ export const USER_ROLE_ROUTES = {
 } as const;
 
 export const LEVEL_SCOPE_LABELS: Record<LevelScope, string> = {
-  RW: "Scope RW",
-  RT: "Scope RT",
-  SELF: "Mandiri (Self)",
+  GLOBAL: "Global (Semua Wilayah)",
+  RW: "RW",
+  RT: "RT",
+  SELF: "Pribadi",
 };
 
 export const STATUS_PENUGASAN_FILTER = [

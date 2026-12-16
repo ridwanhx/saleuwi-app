@@ -2,7 +2,7 @@ import "dotenv/config";
 import { LevelScope, PrismaClient } from "@/app/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { AGAMA_SEED, PEKERJAAN_SEED, PENDIDIKAN_SEED } from "./seed-data/referensi";
-import { seedAdmin } from "./seed-admin";
+import { seedAdmin, seedSuperadmin } from "./seed-admin";
 
 const adapter = new PrismaPg({
   connectionString: process.env.DATABASE_URL!,
@@ -11,31 +11,12 @@ const adapter = new PrismaPg({
 const prisma = new PrismaClient({ adapter });
 
 const ROLES_SEED = [
-  {
-    kode: "KETUA_RW",
-    nama: "Ketua RW",
-    levelScope: LevelScope.RW,
-  },
-  {
-    kode: "KETUA_RT",
-    nama: "Ketua RT",
-    levelScope: LevelScope.RT,
-  },
-  {
-    kode: "BENDAHARA",
-    nama: "Bendahara",
-    levelScope: LevelScope.RT,
-  },
-  {
-    kode: "SEKRETARIS",
-    nama: "Sekretaris",
-    levelScope: LevelScope.RT,
-  },
-  {
-    kode: "WARGA",
-    nama: "Warga",
-    levelScope: LevelScope.SELF,
-  },
+  { kode: "SUPERADMIN", nama: "Superadmin", levelScope: LevelScope.GLOBAL },
+  { kode: "KETUA_RW", nama: "Ketua RW", levelScope: LevelScope.RW },
+  { kode: "KETUA_RT", nama: "Ketua RT", levelScope: LevelScope.RT },
+  { kode: "BENDAHARA", nama: "Bendahara", levelScope: LevelScope.RW },
+  { kode: "SEKRETARIS", nama: "Sekretaris", levelScope: LevelScope.RW },
+  { kode: "WARGA", nama: "Warga", levelScope: LevelScope.SELF },
 ] as const;
 
 const RW_SEED = {
@@ -53,15 +34,8 @@ async function seedRoles() {
   for (const role of ROLES_SEED) {
     await prisma.role.upsert({
       where: { kode: role.kode },
-      update: {
-        nama: role.nama,
-        levelScope: role.levelScope,
-      },
-      create: {
-        kode: role.kode,
-        nama: role.nama,
-        levelScope: role.levelScope,
-      },
+      update: { nama: role.nama, levelScope: role.levelScope },
+      create: role,
     });
   }
 }
@@ -132,12 +106,16 @@ async function main() {
   await seedReferensi();
   const rw = await seedWilayah();
   const adminEmail = await seedAdmin(prisma, rw.id);
+  const superadminEmail = await seedSuperadmin(prisma);
 
   console.log(
-    `Seed selesai: 5 role, referensi (${AGAMA_SEED.length} agama, ${PENDIDIKAN_SEED.length} pendidikan, ${PEKERJAAN_SEED.length} pekerjaan) & wilayah ${rw.kode} (RT 01 - RT 03).`,
+    `Seed selesai: ${ROLES_SEED.length} role, referensi (${AGAMA_SEED.length} agama, ${PENDIDIKAN_SEED.length} pendidikan, ${PEKERJAAN_SEED.length} pekerjaan) & wilayah ${rw.kode} (RT 01 - RT 03).`,
   );
   if (adminEmail) {
     console.log(`Admin RW aktif: ${adminEmail} (${rw.kode})`);
+  }
+  if (superadminEmail) {
+    console.log(`Superadmin aktif: ${superadminEmail} (GLOBAL)`);
   }
 }
 

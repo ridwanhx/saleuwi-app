@@ -19,7 +19,7 @@ export const USER_ROLE_SELECT = {
 
 export const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  
+
 export const SERIALIZABLE = {
   isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
 };
@@ -83,16 +83,8 @@ export async function resolveScopeIds(params: {
     const rw = await prisma.rw.findUnique({ where: { id: rwId }, select: { id: true } });
     if (!rw) throw new Error("RW_NOT_FOUND");
 
-    if (rtId) {
-      const rt = await prisma.rt.findUnique({
-        where: { id: rtId },
-        select: { rwId: true },
-      });
-      if (!rt) throw new Error("RT_NOT_FOUND");
-      if (rt.rwId !== rw.id) throw new Error("RT_DOES_NOT_BELONG_TO_RW");
-    }
-
-    return { rwId: rw.id, rtId };
+    // Scope RW (Ketua RW, Sekretaris, Bendahara) selalu berlaku untuk seluruh RW (rtId = null)
+    return { rwId: rw.id, rtId: null };
   }
 
   if (params.levelScope === LevelScope.RT) {
@@ -109,8 +101,7 @@ export async function resolveScopeIds(params: {
     return { rwId: rt.rwId, rtId: rt.id };
   }
 
-  // LevelScope.SELF: tidak punya scope wilayah. Nilai yang dikirim diabaikan
-  // karena tidak divalidasi keberadaannya (akan memicu error FK di DB).
+  // LevelScope.SELF: tidak punya scope wilayah.
   return { rwId: null, rtId: null };
 }
 
@@ -118,7 +109,7 @@ export const SINGLE_HOLDER_ROLES = new Set([
   "KETUA_RW",
   "KETUA_RT",
   "BENDAHARA",
-  "SEKRETARIS"
+  "SEKRETARIS",
 ]);
 
 export async function hasPositionOverlap(

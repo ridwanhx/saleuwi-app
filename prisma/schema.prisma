@@ -25,6 +25,7 @@ enum StatusUser {
 }
 
 enum LevelScope {
+  GLOBAL
   RW
   RT
   SELF

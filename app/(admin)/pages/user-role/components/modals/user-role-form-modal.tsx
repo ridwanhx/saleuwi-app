@@ -22,7 +22,6 @@ type UserRoleFormModalProps = {
   open: boolean;
   title: string;
   description: string;
-  /** Prefix id form & input, mis. "assign-user-role" -> id="assign-user-role-form". */
   idPrefix: string;
   labels: { cancel: string; submit: string; submitting: string };
   mode: "assign" | "edit";
@@ -88,7 +87,8 @@ export function UserRoleFormModal({
 
   const selectedRole = roles.find((r) => String(r.id) === values.roleId);
   const activeScope: LevelScope | undefined = selectedRole?.levelScope;
-  const showRegion = activeScope !== "SELF";
+  const showRw = activeScope === "RW" || activeScope === "RT";
+  const showRt = activeScope === "RT";
   const filteredRts = values.rwId ? rts.filter((rt) => rt.rwId === values.rwId) : rts;
 
   const handleClose = () => {
@@ -148,7 +148,17 @@ export function UserRoleFormModal({
               id={`${idPrefix}-role`}
               value={values.roleId}
               disabled={lockedInEdit}
-              onChange={(e) => onChangeField("roleId", e.target.value)}
+              onChange={(e) => {
+                const nextRoleId = e.target.value;
+                const nextRole = roles.find((r) => String(r.id) === nextRoleId);
+                onChangeField("roleId", nextRoleId);
+                if (!nextRole || nextRole.levelScope === "SELF") {
+                  onChangeField("rwId", "");
+                  onChangeField("rtId", "");
+                } else if (nextRole.levelScope === "RW") {
+                  onChangeField("rtId", "");
+                }
+              }}
               className={SELECT_CLASS}
             >
               <option value="">Pilih role</option>
@@ -171,8 +181,8 @@ export function UserRoleFormModal({
           )}
         </Field>
 
-        {showRegion && (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {showRw && (
+          <div className={`grid grid-cols-1 gap-4 ${showRt ? "sm:grid-cols-2" : ""}`}>
             <Field
               id={`${idPrefix}-rw`}
               label={activeScope === "RW" ? "RW *" : "RW"}
@@ -207,37 +217,35 @@ export function UserRoleFormModal({
               )}
             </Field>
 
-            <Field
-              id={`${idPrefix}-rt`}
-              label={activeScope === "RT" ? "RT *" : "RT"}
-              error={errors.rtId}
-            >
-              {rts.length > 0 ? (
-                <select
-                  id={`${idPrefix}-rt`}
-                  value={values.rtId}
-                  disabled={submitting}
-                  onChange={(e) => onChangeField("rtId", e.target.value)}
-                  className={SELECT_CLASS}
-                >
-                  <option value="">Pilih RT</option>
-                  {filteredRts.map((rt) => (
-                    <option key={rt.id} value={rt.id}>
-                      RT {String(rt.nomor).padStart(2, "0")}
-                      {rt.nama ? ` - ${rt.nama}` : ""}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <Input
-                  id={`${idPrefix}-rt`}
-                  value={values.rtId}
-                  disabled={submitting}
-                  onChange={(e) => onChangeField("rtId", e.target.value)}
-                  placeholder="RT ID (UUID)"
-                />
-              )}
-            </Field>
+            {showRt && (
+              <Field id={`${idPrefix}-rt`} label="RT *" error={errors.rtId}>
+                {rts.length > 0 ? (
+                  <select
+                    id={`${idPrefix}-rt`}
+                    value={values.rtId}
+                    disabled={submitting}
+                    onChange={(e) => onChangeField("rtId", e.target.value)}
+                    className={SELECT_CLASS}
+                  >
+                    <option value="">Pilih RT</option>
+                    {filteredRts.map((rt) => (
+                      <option key={rt.id} value={rt.id}>
+                        RT {String(rt.nomor).padStart(2, "0")}
+                        {rt.nama ? ` - ${rt.nama}` : ""}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <Input
+                    id={`${idPrefix}-rt`}
+                    value={values.rtId}
+                    disabled={submitting}
+                    onChange={(e) => onChangeField("rtId", e.target.value)}
+                    placeholder="RT ID (UUID)"
+                  />
+                )}
+              </Field>
+            )}
           </div>
         )}
 

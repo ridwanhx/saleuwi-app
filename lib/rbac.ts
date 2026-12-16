@@ -1,38 +1,48 @@
-export type RoleCode = "KETUA_RW" | "KETUA_RT" | "BENDAHARA" | "SEKRETARIS" | "WARGA";
+export type RoleCode =
+  | "SUPERADMIN"
+  | "KETUA_RW"
+  | "KETUA_RT"
+  | "BENDAHARA"
+  | "SEKRETARIS"
+  | "WARGA";
 
-export type PermissionCode =
-  | "residents:read"
-  | "residents:read_sensitive"
-  | "residents:create"
-  | "residents:update"
-  | "residents:delete"
-  | "residents:status"
-  | "kk:read"
-  | "kk:create"
-  | "kk:update"
-  | "kk:delete"
-  | "regions:read"
-  | "regions:manage"
-  | "users:read"
-  | "users:manage"
-  | "roles:assign"
-  | "bansos:read"
-  | "bansos:manage"
-  | "audit:read"
-  | "attachments:upload"
-  | "iuran:read"
-  | "iuran:manage"
-  | "tagihan:read"
-  | "tagihan:manage"
-  | "pembayaran:read"
-  | "pembayaran:create"
-  | "pembayaran:verify"
-  | "kas:read"
-  | "kas:manage"
-  | "laporan_keuangan:read"
-  | "laporan_keuangan:manage";
+export const ALL_PERMISSION = [
+  "residents:read",
+  "residents:read_sensitive",
+  "residents:create",
+  "residents:update",
+  "residents:delete",
+  "residents:status",
+  "kk:read",
+  "kk:create",
+  "kk:update",
+  "kk:delete",
+  "regions:read",
+  "regions:manage",
+  "users:read",
+  "users:manage",
+  "roles:assign",
+  "bansos:read",
+  "bansos:manage",
+  "audit:read",
+  "attachments:upload",
+  "iuran:read",
+  "iuran:manage",
+  "tagihan:read",
+  "tagihan:manage",
+  "pembayaran:read",
+  "pembayaran:create",
+  "pembayaran:verify",
+  "kas:read",
+  "kas:manage",
+  "laporan_keuangan:read",
+  "laporan_keuangan:manage",
+] as const;
+
+export type PermissionCode = (typeof ALL_PERMISSION)[number];
 
 export const ROLE_PERMISSIONS: Record<RoleCode, readonly PermissionCode[]> = {
+  SUPERADMIN: ALL_PERMISSION,
   KETUA_RW: [
     "residents:read",
     "residents:read_sensitive",
