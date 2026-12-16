@@ -79,9 +79,9 @@ export async function PATCH(req: Request, context: RouteContext) {
 
 export async function DELETE(req: Request, context: RouteContext) {
   try {
-    const { user: actor } = await requirePermission("roles:assign");
+    const { user: actor, matchedRoles } = await requirePermission("roles:assign");
     const { id } = await context.params;
-    const existing  = await assertCanManageUserRole(actor, id);
+    const existing = await assertCanManageUserRole(actor, id);
     const { searchParams } = new URL(req.url);
     const berlakuSampaiParam = searchParams.get("berlakuSampai")?.trim();
 
@@ -103,7 +103,11 @@ export async function DELETE(req: Request, context: RouteContext) {
       }
     }
 
-    const revokedRole = await revokeUserRole(id, { berlakuSampai });
+    const revokedRole = await revokeUserRole(
+      id,
+      { berlakuSampai },
+      extractAuditContext(req, actor, matchedRoles)
+    );
 
     return NextResponse.json(
       {
