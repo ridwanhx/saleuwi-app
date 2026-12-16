@@ -6,6 +6,7 @@ const UUID_REGEX =
 const HAS_CONTROL_REGEX = /[\x00-\x1F\x7F]/;
 
 export type SocialAssistanceScopeFilter = {
+  isGlobal?: boolean;
   rwIds: string[];
   rtIds: string[];
   kkId?: string | null;

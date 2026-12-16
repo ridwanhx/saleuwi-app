@@ -2,13 +2,13 @@ import { Prisma } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
 import { RW_SELECT } from "../_lib";
 
-type RegionScope = { rwIds: string[]; rtIds: string[] };
+type RegionScope = { isGlobal?: boolean; rwIds: string[]; rtIds: string[] };
 
 export async function retrieveRws(options?: { scope?: RegionScope }) {
   const scope = options?.scope;
   const scopeOr: Prisma.RwWhereInput[] = [];
 
-  if (scope) {
+  if (scope && !scope.isGlobal) {
     if (scope.rwIds.length > 0) {
       scopeOr.push({ id: { in: scope.rwIds } });
     }

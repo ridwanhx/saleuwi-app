@@ -23,6 +23,9 @@ function roleMatchesScope(
   user: SessionUser,
   target: TargetScope
 ): boolean {
+  if (role.levelScope === LevelScope.GLOBAL) {
+    return true;
+  }
   if (role.levelScope === LevelScope.RW) {
     // Cocok jika target rwId sama dengan rwId penugasan Ketua RW
     return !!target.rwId && role.rwId === target.rwId;
@@ -76,6 +79,8 @@ export async function requirePermission(
 
 /** Filter Prisma untuk query list agar user tidak bisa mengintip wilayah lain */
 export function getScopeFilters(user: SessionUser, matchedRoles: SessionRole[]) {
+  const isGlobal = matchedRoles.some((r) => r.levelScope === LevelScope.GLOBAL);
+
   const rwIds = matchedRoles
     .filter((r) => r.levelScope === LevelScope.RW && r.rwId)
     .map((r) => r.rwId as string);
@@ -85,6 +90,7 @@ export function getScopeFilters(user: SessionUser, matchedRoles: SessionRole[]) 
   const selfOnly = matchedRoles.some((r) => r.levelScope === LevelScope.SELF);
 
   return {
+    isGlobal,
     rwIds,
     rtIds,
     kkId: selfOnly ? user.kkId : null,

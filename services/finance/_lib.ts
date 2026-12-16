@@ -7,6 +7,7 @@ const DUES_CODE_REGEX = /^[A-Z0-9_-]{2,20}$/;
 const HAS_CONTROL_REGEX = /[\x00-\x1F\x7F]/;
 
 export type FinanceScopeFilter = {
+  isGlobal?: boolean;
   rwIds: string[];
   rtIds: string[];
   kkId?: string | null;

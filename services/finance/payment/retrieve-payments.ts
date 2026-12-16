@@ -19,7 +19,7 @@ export async function retrievePayments(options?: {
   const shouldMask = options?.maskNoKk ?? true;
 
   const scopeOr: Prisma.PembayaranWhereInput[] = [];
-  if (options?.scope) {
+  if (options?.scope && !options.scope.isGlobal) {
     if (options.scope.rwIds.length > 0) {
       scopeOr.push({ kartuKeluarga: { rt: { rwId: { in: options.scope.rwIds } } } });
     }

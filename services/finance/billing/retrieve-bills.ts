@@ -22,7 +22,7 @@ export async function retrieveTagihan(options?: {
   const periodeDate = options?.periode ? normalizePeriode(options.periode) : undefined;
 
   const scopeOr: Prisma.TagihanWhereInput[] = [];
-  if (options?.scope) {
+  if (options?.scope && !options.scope.isGlobal) {
     if (options.scope.rwIds.length > 0) {
       scopeOr.push({ kartuKeluarga: { rt: { rwId: { in: options.scope.rwIds } } } });
     }

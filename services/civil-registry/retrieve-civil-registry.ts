@@ -5,6 +5,7 @@ import { decryptNoKk, hashNoKk } from "@/lib/nik-crypto";
 import { maskNoKk, STATUS_WARGA_AKTIF } from "./_lib";
 
 type KkScopeFilter = {
+  isGlobal?: boolean;
   rwIds: string[];
   rtIds: string[];
   kkId: string | null;
@@ -26,7 +27,7 @@ export async function retrieveKartuKeluarga(options?: {
   const shouldMask = options?.maskNoKk ?? true;
 
   const scopeOr: Prisma.KartuKeluargaWhereInput[] = [];
-  if (options?.scope) {
+  if (options?.scope && !options.scope.isGlobal) {
     if (options.scope.rwIds.length > 0) {
       scopeOr.push({ rt: { rwId: { in: options.scope.rwIds } } });
     }

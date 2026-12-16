@@ -26,12 +26,8 @@ export async function retrieveRecipients(params: {
   const search = params.search?.trim() || undefined;
 
   const scope = params.scope;
-  if (scope && scope.rwIds.length === 0 && scope.rtIds.length === 0 && !scope.kkId) {
-    return { data: [], total: 0, page, pageSize };
-  }
-
   const scopeConditions: Prisma.PenerimaBansosWhereInput[] = [];
-  if (scope) {
+  if (scope && !scope.isGlobal) {
     if (scope.rwIds.length > 0) {
       scopeConditions.push({ kartuKeluarga: { rt: { rwId: { in: scope.rwIds } } } });
     }
@@ -39,6 +35,10 @@ export async function retrieveRecipients(params: {
       scopeConditions.push({ kartuKeluarga: { rtId: { in: scope.rtIds } } });
     }
     if (scope.kkId) scopeConditions.push({ kkId: scope.kkId });
+
+    if (scopeConditions.length === 0) {
+      return { data: [], total: 0, page, pageSize };
+    }
   }
 
   const isFullNoKk = Boolean(search && /^\d{16}$/.test(search));

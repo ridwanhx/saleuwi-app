@@ -17,7 +17,7 @@ export async function retrieveMonthlyReports(options?: {
   const periodeDate = options?.periode ? normalizePeriode(options.periode) : undefined;
 
   const scopeOr: Prisma.LaporanKeuanganBulananWhereInput[] = [];
-  if (options?.scope) {
+  if (options?.scope && !options.scope.isGlobal) {
     if (options.scope.rwIds.length > 0) {
       scopeOr.push({ rt: { rwId: { in: options.scope.rwIds } } });
     }

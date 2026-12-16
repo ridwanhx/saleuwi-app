@@ -15,7 +15,7 @@ export async function retrieveJenisIuran(options?: {
   const search = options?.search?.trim();
 
   const scopeOr: Prisma.JenisIuranWhereInput[] = [];
-  if (options?.scope) {
+  if (options?.scope && !options.scope.isGlobal) {
     if (options.scope.rwIds.length > 0) {
       scopeOr.push({ rt: { rwId: { in: options.scope.rwIds } } });
     }

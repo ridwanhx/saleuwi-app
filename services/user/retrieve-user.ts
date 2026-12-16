@@ -2,6 +2,7 @@ import type { Prisma } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
 
 type ScopeFilter = {
+  isGlobal?: boolean;
   rwIds: string[];
   rtIds: string[];
 };
@@ -14,7 +15,7 @@ export async function retrieveUsers(options?: {
   const scope = options?.scope;
 
   const scopeOr: Prisma.UserWhereInput[] = [];
-  if (scope) {
+  if (scope && !scope.isGlobal) {
     if (scope.rwIds.length > 0) {
       scopeOr.push(
         { warga: { kartuKeluarga: { rt: { rwId: { in: scope.rwIds } } } } },
@@ -51,7 +52,6 @@ export async function retrieveUsers(options?: {
         }
       );
     }
-
     if (scopeOr.length === 0) {
       return [];
     }

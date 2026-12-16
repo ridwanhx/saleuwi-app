@@ -5,6 +5,7 @@ import { decryptNik, decryptNoKk, hashNik, hashNoKk } from "@/lib/nik-crypto";
 import prisma from "@/lib/prisma";
 
 type ScopeFilter = {
+  isGlobal?: boolean;
   rwIds: string[];
   rtIds: string[];
   kkId: string | null;
@@ -27,7 +28,7 @@ export async function retrieveWarga(params: {
   const shouldMask = params?.maskNik ?? true;
 
   const scopeOr: Prisma.WargaWhereInput[] = [];
-  if (params.scope) {
+  if (params.scope && !params.scope.isGlobal) {
     if (params.scope.rwIds.length > 0) {
       scopeOr.push({ kartuKeluarga: { rt: { rwId: { in: params.scope.rwIds } } } });
     }
@@ -118,15 +119,15 @@ export async function retrieveWargaGroupedByKk(params: {
   const search = params.search?.trim() || undefined;
 
   const scope = params.scope;
-  if (scope && scope.rwIds.length === 0 && scope.rtIds.length === 0 && !scope.kkId) {
-    return { data: [], total: 0, page, pageSize };
-  }
-
   const scopeConditions: Prisma.KartuKeluargaWhereInput[] = [];
-  if (scope) {
+  if (scope && !scope.isGlobal) {
     if (scope.rwIds.length > 0) scopeConditions.push({ rt: { rwId: { in: scope.rwIds } } });
     if (scope.rtIds.length > 0) scopeConditions.push({ rtId: { in: scope.rtIds } });
     if (scope.kkId) scopeConditions.push({ id: scope.kkId });
+
+    if (scopeConditions.length === 0) {
+      return { data: [], total: 0, page, pageSize };
+    }
   }
 
   const wargaFilter: Prisma.WargaWhereInput = {
