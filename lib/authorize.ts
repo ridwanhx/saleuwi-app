@@ -96,3 +96,10 @@ export function getScopeFilters(user: SessionUser, matchedRoles: SessionRole[]) 
     kkId: selfOnly ? user.kkId : null,
   };
 }
+
+export function isSuperadmin(user: SessionUser | null): boolean {
+  if (!user) return false;
+  return user.roles.some(
+    (r) => r.kode === "SUPERADMIN" || r.levelScope === LevelScope.GLOBAL
+  );
+}

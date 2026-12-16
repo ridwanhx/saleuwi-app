@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { assignUserRole } from "@/services/user-role/assign-user-role";
 import { retrieveUserRoles } from "@/services/user-role/retrieve-user-role";
 import { ERROR_RESPONSE_MAP } from "./_lib";
-import { getScopeFilters, hasPermission, requirePermission } from "@/lib/authorize";
+import { LevelScope } from "@/app/generated/prisma/enums";
+import { getScopeFilters, hasPermission, isSuperadmin, requirePermission } from "@/lib/authorize";
 import { getUserTargetScopes } from "@/services/user/_lib";
 import prisma from "@/lib/prisma";
 import { extractAuditContext } from "@/lib/audit-context";
@@ -83,6 +84,37 @@ export async function POST(req: Request) {
     const roleId = Number(body.roleId);
     const rwId = body.rwId ? String(body.rwId).trim() : null;
     const rtId = body.rtId ? String(body.rtId).trim() : null;
+
+    const targetRole = await prisma.role.findUnique({
+      where: { id: roleId },
+      select: { id: true, kode: true, levelScope: true },
+    });
+    if (!targetRole) throw new Error("ROLE_NOT_FOUND");
+
+    const isTargetGlobal =
+      targetRole.kode === "SUPERADMIN" || targetRole.levelScope === LevelScope.GLOBAL;
+
+    // Cegah privilege escalation: hanya SUPERADMIN yang boleh menugaskan role SUPERADMIN/GLOBAL
+    if (isTargetGlobal && !isSuperadmin(actor)) {
+      throw new Error("FORBIDDEN");
+    }
+
+    // Validasi scope wilayah target sebelum assignUserRole
+    if (isTargetGlobal) {
+      // Aktor sudah dipastikan SUPERADMIN
+    } else if (rtId) {
+      const rt = await prisma.rt.findUnique({ where: { id: rtId }, select: { rwId: true } });
+      if (!rt) throw new Error("RT_NOT_FOUND");
+      await requirePermission("roles:assign", { rwId: rt.rwId, rtId });
+    } else if (rwId) {
+      await requirePermission("roles:assign", { rwId });
+    } else if (!isSuperadmin(actor)) {
+      // Untuk role level SELF (WARGA) yang tidak mengirim rwId/rtId
+      const targetScopes = await getUserTargetScopes(userId);
+      if (!targetScopes || !targetScopes.some((s) => hasPermission(actor, "roles:assign", s))) {
+        throw new Error("FORBIDDEN");
+      }
+    }
 
     if (!userId || !UUID_REGEX.test(userId)) throw new Error("INVALID_USER_ID");
     if (!Number.isInteger(roleId) || roleId <= 0) throw new Error("INVALID_ROLE_ID");

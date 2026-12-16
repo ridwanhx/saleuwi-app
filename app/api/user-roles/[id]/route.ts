@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { revokeUserRole } from "@/services/user-role/revoke-user-role";
 import { updateUserRole } from "@/services/user-role/update-user-role";
 import { ERROR_RESPONSE_MAP } from "../_lib";
-import { hasPermission, requirePermission } from "@/lib/authorize";
+import { LevelScope } from "@/app/generated/prisma/enums";
+import { hasPermission, isSuperadmin, requirePermission } from "@/lib/authorize";
 import { getUserTargetScopes } from "@/services/user/_lib";
 import prisma from "@/lib/prisma";
 import { extractAuditContext } from "@/lib/audit-context";
@@ -139,10 +140,21 @@ async function assertCanManageUserRole(
       rwId: true,
       rtId: true,
       rt: { select: { rwId: true } },
-      role: { select: { kode: true } },
+      role: { select: { kode: true, levelScope: true } },
     },
   });
   if (!existing) throw new Error("USER_ROLE_NOT_FOUND");
+
+  const isTargetGlobal =
+    existing.role.kode === "SUPERADMIN" || existing.role.levelScope === LevelScope.GLOBAL;
+
+  if (isTargetGlobal && !isSuperadmin(actor)) {
+    throw new Error("FORBIDDEN");
+  }
+
+  if (isSuperadmin(actor)) {
+    return existing;
+  }
 
   const targetRwId = existing.rwId ?? existing.rt?.rwId ?? null;
   if (targetRwId) {

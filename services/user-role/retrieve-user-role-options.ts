@@ -78,6 +78,7 @@ export async function retrieveUserRoleOptions(scope?: RoleOptionsScope) {
           take: 200,
         }),
     prisma.role.findMany({
+      where: effectiveScope ? { levelScope: { not: "GLOBAL" } } : {},
       select: { id: true, kode: true, nama: true, levelScope: true },
       orderBy: { id: "asc" },
     }),
