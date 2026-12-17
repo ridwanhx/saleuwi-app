@@ -4,6 +4,7 @@ import {
   StatusLangganan,
   StatusTagihan,
 } from "@/app/generated/prisma/enums";
+import type { Prisma } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
 
 type KkDeactivatedPayload = {
@@ -11,6 +12,56 @@ type KkDeactivatedPayload = {
   reason?: string;
   effectiveDate?: string;
 };
+
+export async function deactivateFinanceForKk(
+  tx: Prisma.TransactionClient,
+  params: {
+    kkId: string;
+    effectiveDate: Date;
+    alasanHenti?: string;
+    includeCurrentMonth?: boolean;
+  }
+) {
+  const {
+    kkId,
+    effectiveDate,
+    alasanHenti = "KK dinonaktifkan",
+    includeCurrentMonth = false,
+  } = params;
+
+  const currentMonthStart = new Date(
+    Date.UTC(effectiveDate.getUTCFullYear(), effectiveDate.getUTCMonth(), 1)
+  );
+
+  const stoppedSubscriptions = await tx.langgananIuran.updateMany({
+    where: { kkId, status: StatusLangganan.AKTIF },
+    data: {
+      status: StatusLangganan.BERHENTI,
+      tanggalBerhenti: effectiveDate,
+      alasanBerhenti: AlasanBerhentiLangganan.KK_NONAKTIF,
+    },
+  });
+
+  const stoppedBills = await tx.tagihan.updateMany({
+    where: {
+      kkId,
+      status: StatusTagihan.BELUM_BAYAR,
+      periode: includeCurrentMonth
+        ? { gte: currentMonthStart }
+        : { gt: currentMonthStart },
+    },
+    data: {
+      status: StatusTagihan.DIHENTIKAN,
+      dihentikanPada: new Date(),
+      alasanHenti,
+    },
+  });
+
+  return {
+    stoppedSubscriptions: stoppedSubscriptions.count,
+    stoppedBills: stoppedBills.count,
+  };
+}
 
 export async function processFinanceOutboxEvents(limit = 50) {
   const events = await prisma.outboxEvent.findMany({
@@ -32,31 +83,13 @@ export async function processFinanceOutboxEvents(limit = 50) {
       const effectiveDate = payload.effectiveDate
         ? new Date(payload.effectiveDate)
         : new Date();
-      const currentMonthStart = new Date(
-        Date.UTC(effectiveDate.getUTCFullYear(), effectiveDate.getUTCMonth(), 1)
-      );
 
       await prisma.$transaction(async (tx) => {
-        await tx.langgananIuran.updateMany({
-          where: { kkId, status: StatusLangganan.AKTIF },
-          data: {
-            status: StatusLangganan.BERHENTI,
-            tanggalBerhenti: effectiveDate,
-            alasanBerhenti: AlasanBerhentiLangganan.KK_NONAKTIF,
-          },
-        });
-
-        await tx.tagihan.updateMany({
-          where: {
-            kkId,
-            status: StatusTagihan.BELUM_BAYAR,
-            periode: { gt: currentMonthStart },
-          },
-          data: {
-            status: StatusTagihan.DIHENTIKAN,
-            dihentikanPada: new Date(),
-            alasanHenti: "KK dinonaktifkan",
-          },
+        await deactivateFinanceForKk(tx, {
+          kkId,
+          effectiveDate,
+          alasanHenti: "KK dinonaktifkan",
+          includeCurrentMonth: false, // samakan dengan pilihan bisnis Anda
         });
 
         await tx.outboxEvent.update({

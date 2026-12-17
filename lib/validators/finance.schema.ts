@@ -202,3 +202,11 @@ export const createQrisPaymentSchema = z.object({
     .array(z.string().uuid("Format tagihanId tidak valid"))
     .min(1, "Minimal pilih satu tagihan"),
 });
+
+export const cancelBillSchema = z.object({
+  alasan: z
+    .string()
+    .trim()
+    .min(5, "Alasan pembatalan minimal 5 karakter")
+    .max(500, "Alasan pembatalan maksimal 500 karakter"),
+});

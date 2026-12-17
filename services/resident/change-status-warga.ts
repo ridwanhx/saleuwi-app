@@ -4,6 +4,7 @@ import prisma from "@/lib/prisma";
 import { recordAuditLog } from "@/services/audit.service";
 import { recordOutboxEvent } from "@/services/outbox.service";
 import { assertKkAktif, assertNoActiveHead, STATUS_AKTIF, STATUS_KELUAR } from "./_lib";
+import { deactivateFinanceForKk } from "../finance/outbox-consumer";
 
 export async function changeStatusWarga(
   id: string,
@@ -192,6 +193,27 @@ export async function changeStatusWarga(
             triggeredByWargaId: updated.id,
             effectiveDate: tanggalEfektif.toISOString(),
           },
+        });
+
+        const financeResult = await deactivateFinanceForKk(tx, {
+          kkId: deactivatedKk.id,
+          effectiveDate: tanggalEfektif,
+          alasanHenti: "KK dinonaktifkan",
+          includeCurrentMonth: false, // ubah ke true bila tagihan bulan berjalan ikut dihentikan
+        });
+
+        await recordAuditLog(tx, {
+          actorId: dicatatOleh,
+          actorRole: auditContext?.actorRole ?? null,
+          rwId: warga.kartuKeluarga.rt.rwId,
+          rtId: warga.kartuKeluarga.rtId,
+          aksi: "KK_DEACTIVATED_FINANCE_SYNC",
+          entitas: "kartu_keluarga",
+          entitasId: deactivatedKk.id,
+          ringkasan: `Menghentikan ${financeResult.stoppedSubscriptions} langganan dan ${financeResult.stoppedBills} tagihan mendatang`,
+          dataBaru: financeResult,
+          ipAddress: auditContext?.ipAddress ?? null,
+          userAgent: auditContext?.userAgent ?? null,
         });
 
         kkAutoDeactivated = true;
