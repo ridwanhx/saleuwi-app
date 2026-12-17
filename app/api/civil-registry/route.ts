@@ -5,6 +5,7 @@ import { retrieveKartuKeluarga } from "@/services/civil-registry/retrieve-civil-
 import { errorResponse } from "./_lib/errors";
 import { getScopeFilters, hasPermission, requirePermission } from "@/lib/authorize";
 import prisma from "@/lib/prisma";
+import { extractAuditContext } from "@/lib/audit-context";
 
 export async function GET(req: Request) {
   try {
@@ -61,17 +62,22 @@ export async function POST(req: Request) {
     });
     if (!rt) throw new Error("RT_NOT_FOUND");
 
-    // Pastikan Sekretaris hanya bisa membuat KK di RT penugasannya
-    await requirePermission("kk:create", { rtId: rt.id, rwId: rt.rwId });
-
-    const created = await createKartuKeluarga({
-      ...body,
-      rtId,
-      tanggalTerdaftar: new Date(body.tanggalTerdaftar),
-      tanggalDikeluarkan: body.tanggalDikeluarkan
-        ? new Date(body.tanggalDikeluarkan)
-        : null,
+    const { user: actor, matchedRoles } = await requirePermission("kk:create", {
+      rtId: rt.id,
+      rwId: rt.rwId,
     });
+
+    const created = await createKartuKeluarga(
+      {
+        ...body,
+        rtId,
+        tanggalTerdaftar: new Date(body.tanggalTerdaftar),
+        tanggalDikeluarkan: body.tanggalDikeluarkan
+          ? new Date(body.tanggalDikeluarkan)
+          : null,
+      },
+      extractAuditContext(req, actor, matchedRoles)
+    );
 
     return NextResponse.json(
       { status: true, message: "Kartu Keluarga berhasil ditambahkan", data: created },

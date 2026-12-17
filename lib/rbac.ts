@@ -110,6 +110,8 @@ export const ROLE_PERMISSIONS: Record<RoleCode, readonly PermissionCode[]> = {
     "pembayaran:read", 
     "pembayaran:create", 
     "kas:read",
+    "iuran:read",
     "laporan_keuangan:read",
+    "attachments:upload",
   ],
 };

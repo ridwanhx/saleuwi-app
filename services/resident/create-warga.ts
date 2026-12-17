@@ -1,9 +1,20 @@
+import type { AuditContext } from "@/lib/audit-context";
 import { HubunganKeluarga, StatusWarga } from "@/app/generated/prisma/enums";
 import { normalizeDate } from "../civil-registry/_lib";
-import { assertKkAktif, assertNoActiveHead, mapDbError, normalizeNik, normalizeProfile, STATUS_AKTIF, WargaProfile } from "./_lib";
+import {
+  assertKkAktif,
+  assertNoActiveHead,
+  mapDbError,
+  maskNik,
+  normalizeNik,
+  normalizeProfile,
+  STATUS_AKTIF,
+  WargaProfile,
+} from "./_lib";
 import prisma from "@/lib/prisma";
 import { encryptNik, hashNik } from "@/lib/nik-crypto";
 import { Prisma } from "@/app/generated/prisma/client";
+import { recordAuditLog } from "@/services/audit.service";
 
 export async function createWarga(
   payload: Partial<WargaProfile> &
@@ -22,7 +33,8 @@ export async function createWarga(
       status: StatusWarga; // TETAP | KONTRAK
       statusSejak: Date;
       dicatatOleh: string; // user id pencatat (untuk riwayat)
-    }
+    },
+  auditContext?: AuditContext
 ) {
   const kkId = payload.kkId.trim();
   if (!kkId) throw new Error("KK_ID_REQUIRED");
@@ -40,27 +52,62 @@ export async function createWarga(
   }
 
   return await mapDbError(() =>
-    prisma.warga.create({
-      // cast: profile bertipe UpdateInput, field wajib sudah dijamin oleh tipe payload
-      data: {
-        ...profile,
-        kkId,
-        nikEnc: encryptNik(nik),
-        nikHash: hashNik(nik),
-        status: payload.status,
-        statusSejak,
-        riwayatStatus: {
-          create: { statusLama: null, statusBaru: payload.status, tanggalEfektif: statusSejak, dicatatOleh },
+    prisma.$transaction(async (tx) => {
+      const kk = await tx.kartuKeluarga.findUnique({
+        where: { id: kkId },
+        select: { rtId: true, rt: { select: { rwId: true } } },
+      });
+
+      const created = await tx.warga.create({
+        // cast: profile bertipe UpdateInput, field wajib sudah dijamin oleh tipe payload
+        data: {
+          ...profile,
+          kkId,
+          nikEnc: encryptNik(nik),
+          nikHash: hashNik(nik),
+          status: payload.status,
+          statusSejak,
+          riwayatStatus: {
+            create: {
+              statusLama: null,
+              statusBaru: payload.status,
+              tanggalEfektif: statusSejak,
+              dicatatOleh,
+            },
+          },
+        } as Prisma.WargaUncheckedCreateInput,
+        select: {
+          id: true,
+          kkId: true,
+          namaLengkap: true,
+          hubunganKeluarga: true,
+          status: true,
+          statusSejak: true,
         },
-      } as Prisma.WargaUncheckedCreateInput,
-      select: {
-        id: true,
-        kkId: true,
-        namaLengkap: true,
-        hubunganKeluarga: true,
-        status: true,
-        statusSejak: true,
-      },
+      });
+
+      await recordAuditLog(tx, {
+        actorId: auditContext?.actorId ?? null,
+        actorRole: auditContext?.actorRole ?? null,
+        rwId: kk?.rt.rwId ?? null,
+        rtId: kk?.rtId ?? null,
+        aksi: "WARGA_CREATED",
+        entitas: "warga",
+        entitasId: created.id,
+        ringkasan: `Menambahkan warga ${created.namaLengkap} (${maskNik(nik)})`,
+        dataBaru: {
+          kkId: created.kkId,
+          nikMasked: maskNik(nik),
+          namaLengkap: created.namaLengkap,
+          hubunganKeluarga: created.hubunganKeluarga,
+          status: created.status,
+          statusSejak: created.statusSejak.toISOString(),
+        },
+        ipAddress: auditContext?.ipAddress ?? null,
+        userAgent: auditContext?.userAgent ?? null,
+      });
+
+      return created;
     })
   );
 }

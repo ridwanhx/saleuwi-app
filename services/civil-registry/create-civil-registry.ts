@@ -1,7 +1,10 @@
+import type { AuditContext } from "@/lib/audit-context";
 import prisma from "@/lib/prisma";
 import { encryptNoKk, hashNoKk } from "@/lib/nik-crypto";
+import { recordAuditLog } from "@/services/audit.service";
 import {
   assertRtExists,
+  maskNoKk,
   normalizeDate,
   normalizeNoKk,
   normalizeOptionalText,
@@ -9,16 +12,19 @@ import {
 } from "./_lib";
 import { StatusKk } from "@/app/generated/prisma/enums";
 
-export async function createKartuKeluarga(payload: {
-  rtId: string;
-  noKk: string;
-  alamatJalan: string;
-  blok?: string | null;
-  nomorRumah: string;
-  kodePos?: string | null;
-  tanggalDikeluarkan?: Date | null;
-  tanggalTerdaftar: Date;
-}) {
+export async function createKartuKeluarga(
+  payload: {
+    rtId: string;
+    noKk: string;
+    alamatJalan: string;
+    blok?: string | null;
+    nomorRumah: string;
+    kodePos?: string | null;
+    tanggalDikeluarkan?: Date | null;
+    tanggalTerdaftar: Date;
+  },
+  auditContext?: AuditContext
+) {
   const rtId = payload.rtId.trim();
   if (!rtId) throw new Error("RT_ID_REQUIRED");
 
@@ -41,29 +47,59 @@ export async function createKartuKeluarga(payload: {
   });
   if (existing) throw new Error("NO_KK_ALREADY_EXISTS");
 
-  const created = await prisma.kartuKeluarga.create({
-    data: {
-      rtId,
-      noKkEnc: encryptNoKk(noKk),
-      noKkHash,
-      alamatJalan,
-      blok,
-      nomorRumah,
-      kodePos,
-      tanggalDikeluarkan,
-      tanggalTerdaftar,
-      status: StatusKk.AKTIF,
-    },
-    select: {
-      id: true,
-      rtId: true,
-      alamatJalan: true,
-      blok: true,
-      nomorRumah: true,
-      kodePos: true,
-      status: true,
-      tanggalTerdaftar: true,
-    },
+  const created = await prisma.$transaction(async (tx) => {
+    const rt = await tx.rt.findUnique({
+      where: { id: rtId },
+      select: { rwId: true },
+    });
+
+    const kk = await tx.kartuKeluarga.create({
+      data: {
+        rtId,
+        noKkEnc: encryptNoKk(noKk),
+        noKkHash,
+        alamatJalan,
+        blok,
+        nomorRumah,
+        kodePos,
+        tanggalDikeluarkan,
+        tanggalTerdaftar,
+        status: StatusKk.AKTIF,
+      },
+      select: {
+        id: true,
+        rtId: true,
+        alamatJalan: true,
+        blok: true,
+        nomorRumah: true,
+        kodePos: true,
+        status: true,
+        tanggalTerdaftar: true,
+      },
+    });
+
+    await recordAuditLog(tx, {
+      actorId: auditContext?.actorId ?? null,
+      actorRole: auditContext?.actorRole ?? null,
+      rwId: rt?.rwId ?? null,
+      rtId: kk.rtId,
+      aksi: "KK_CREATED",
+      entitas: "kartu_keluarga",
+      entitasId: kk.id,
+      ringkasan: `Menambahkan Kartu Keluarga (${maskNoKk(noKk)})`,
+      dataBaru: {
+        rtId: kk.rtId,
+        noKkMasked: maskNoKk(noKk),
+        alamatJalan: kk.alamatJalan,
+        nomorRumah: kk.nomorRumah,
+        status: kk.status,
+        tanggalTerdaftar: kk.tanggalTerdaftar.toISOString(),
+      },
+      ipAddress: auditContext?.ipAddress ?? null,
+      userAgent: auditContext?.userAgent ?? null,
+    });
+
+    return kk;
   });
 
   return { ...created, noKk };

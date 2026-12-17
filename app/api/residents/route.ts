@@ -6,6 +6,7 @@ import { errorResponse } from "./_lib/errors";
 import { oneOf, parseCreateProfile } from "./_lib/parse";
 import { getScopeFilters, hasPermission, requirePermission } from "@/lib/authorize";
 import prisma from "@/lib/prisma";
+import { extractAuditContext } from "@/lib/audit-context";
 
 export async function GET(req: Request) {
   try {
@@ -84,19 +85,22 @@ export async function POST(req: Request) {
       );
     }
 
-    const { user } = await requirePermission("residents:create", {
+    const { user, matchedRoles } = await requirePermission("residents:create", {
       rtId: kk.rtId,
       rwId: kk.rt.rwId,
     });
 
-    const created = await createWarga({
-      ...parseCreateProfile(body),
-      kkId,
-      nik: String(body.nik ?? ""),
-      status: oneOf(StatusWarga, body.status, "INVALID_STATUS"),
-      statusSejak: new Date(body.statusSejak),
-      dicatatOleh: user.id,
-    });
+    const created = await createWarga(
+      {
+        ...parseCreateProfile(body),
+        kkId,
+        nik: String(body.nik ?? ""),
+        status: oneOf(StatusWarga, body.status, "INVALID_STATUS"),
+        statusSejak: new Date(body.statusSejak),
+        dicatatOleh: user.id,
+      },
+      extractAuditContext(req, user, matchedRoles)
+    );
 
     return NextResponse.json(
       { status: true, message: "Warga berhasil ditambahkan", data: created },
