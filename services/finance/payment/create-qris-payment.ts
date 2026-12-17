@@ -31,27 +31,24 @@ export async function createQrisPayment(
   });
   if (!kk) throw new Error("KK_NOT_FOUND");
 
-  const bills = await prisma.tagihan.findMany({
-    where: {
-      id: { in: uniqueTagihanIds },
-      kkId,
-      status: StatusTagihan.BELUM_BAYAR,
-    },
-    select: { id: true, nominal: true },
-  });
-  if (bills.length !== uniqueTagihanIds.length) {
-    throw new Error("TAGIHAN_NOT_ELIGIBLE");
-  }
-
-  const totalBayar = bills.reduce((sum, b) => sum + b.nominal, BigInt(0));
   const orderId = `SLW-${Date.now()}-${randomUUID().slice(0, 8).toUpperCase()}`;
 
-  const charge = await createMidtransQrisCharge({
-    orderId,
-    grossAmount: Number(totalBayar),
-  });
+  // Kunci tagihan & buat PaymentAttempt (PENDING) secara atomik sebelum memanggil Midtrans
+  const draft = await prisma.$transaction(async (tx) => {
+    const bills = await tx.tagihan.findMany({
+      where: {
+        id: { in: uniqueTagihanIds },
+        kkId,
+        status: StatusTagihan.BELUM_BAYAR,
+      },
+      select: { id: true, nominal: true },
+    });
+    if (bills.length !== uniqueTagihanIds.length) {
+      throw new Error("TAGIHAN_NOT_ELIGIBLE");
+    }
 
-  return await prisma.$transaction(async (tx) => {
+    const totalBayar = bills.reduce((sum, b) => sum + b.nominal, BigInt(0));
+
     const locked = await tx.tagihan.updateMany({
       where: {
         id: { in: uniqueTagihanIds },
@@ -80,10 +77,78 @@ export async function createQrisPayment(
         },
         midtrans: {
           create: {
-            orderId,
+             orderId,
+             paymentType: "qris",
+             grossAmount: totalBayar,
+            transactionStatus: "pending",
+            expiryTime: new Date(Date.now() + 15 * 60 * 1000),
+           },
+        },
+      },
+      select: { id: true, kkId: true, totalBayar: true },
+    });
+
+    return {
+      pembayaranId: created.id,
+      totalBayar: created.totalBayar,
+      billCount: bills.length,
+    };
+  });
+
+  // Panggil API Midtrans di luar transaksi DB; rollback status bila gagal
+  let charge: Awaited<ReturnType<typeof createMidtransQrisCharge>>;
+  try {
+    charge = await createMidtransQrisCharge({
+      orderId,
+      grossAmount: Number(draft.totalBayar),
+    });
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : "UNKNOWN_ERROR";
+    await prisma.$transaction(async (tx) => {
+      await tx.pembayaran.update({
+        where: { id: draft.pembayaranId },
+        data: {
+          status: StatusPembayaran.GAGAL,
+          catatanVerifikasi: `Gagal membuat charge Midtrans: ${reason}`.slice(0, 500),
+        },
+      });
+      await tx.pembayaranMidtrans.update({
+        where: { pembayaranId: draft.pembayaranId },
+        data: { transactionStatus: "failed" },
+      });
+      await tx.tagihan.updateMany({
+        where: {
+          id: { in: uniqueTagihanIds },
+          kkId,
+          status: StatusTagihan.MENUNGGU_VERIFIKASI,
+        },
+        data: { status: StatusTagihan.BELUM_BAYAR },
+      });
+      await recordAuditLog(tx, {
+        actorId: diajukanOleh,
+        actorRole: auditContext?.actorRole ?? null,
+        rwId: kk.rt.rwId,
+        rtId: kk.rtId,
+        aksi: "QRIS_PAYMENT_FAILED",
+        entitas: "pembayaran",
+        entitasId: draft.pembayaranId,
+        ringkasan: `Gagal membuat charge QRIS ${orderId}: ${reason}`.slice(0, 255),
+        dataBaru: { orderId, tagihanIds: uniqueTagihanIds, reason },
+        ipAddress: auditContext?.ipAddress ?? null,
+        userAgent: auditContext?.userAgent ?? null,
+      });
+    });
+    throw error;
+  }
+
+  // Simpan detail QR dari Midtrans & catat audit log
+  return await prisma.$transaction(async (tx) => {
+    const updated = await tx.pembayaran.update({
+      where: { id: draft.pembayaranId },
+      data: {
+        midtrans: {
+          update: {
             transactionId: charge.transactionId,
-            paymentType: "qris",
-            grossAmount: totalBayar,
             transactionStatus: charge.transactionStatus,
             qrString: charge.qrString,
             qrUrl: charge.qrUrl,
@@ -116,11 +181,11 @@ export async function createQrisPayment(
       rtId: kk.rtId,
       aksi: "QRIS_PAYMENT_CREATED",
       entitas: "pembayaran",
-      entitasId: created.id,
-      ringkasan: `Membuat transaksi QRIS ${orderId} untuk ${bills.length} tagihan`,
+      entitasId: updated.id,
+      ringkasan: `Membuat transaksi QRIS ${orderId} untuk ${draft.billCount} tagihan`,
       dataBaru: {
         orderId,
-        totalBayar: Number(created.totalBayar),
+        totalBayar: Number(updated.totalBayar),
         tagihanIds: uniqueTagihanIds,
       },
       ipAddress: auditContext?.ipAddress ?? null,
@@ -128,8 +193,8 @@ export async function createQrisPayment(
     });
 
     return {
-      ...created,
-      totalBayar: Number(created.totalBayar),
+      ...updated,
+      totalBayar: Number(updated.totalBayar),
     };
   });
 }
