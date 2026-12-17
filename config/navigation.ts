@@ -164,7 +164,7 @@ export const navigation: NavGroup[] = [
         children: [
           { title: "Jenis & Tarif Iuran", href: "/pages/modules/finance/dues-types" },
           { title: "Langganan & Tagihan", href: "/pages/modules/finance/bills" },
-          { title: "Kelola Pengeluaran", href: "/modules/keuangan/pengeluaran" },
+          { title: "Pembayaran Warga", href: "/pages/modules/finance/payments" },
         ],
       },
     {
