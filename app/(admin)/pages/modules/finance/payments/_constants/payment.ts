@@ -52,10 +52,9 @@ export const PAYMENT_ROUTES = {
 export const PAYABLE_BILLS_LIMIT = 100;
 
 export const PROOF_ACCEPT = "image/jpeg,image/png,image/webp,application/pdf";
-export const PROOF_MAX_BYTES = 5 * 1024 * 1024;
+export const PROOF_MAX_BYTES = 2 * 1024 * 1024;
 
-// ponytail: endpoint berkas belum ada di paket yang dikirim, sesuaikan bila route-nya berbeda.
-export const BERKAS_API = "/api/berkas";
+export const BERKAS_API = "/api/attachments";
 
 export const CONTROL_CLASS =
   "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60";
