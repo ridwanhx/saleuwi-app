@@ -3,10 +3,11 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useFormSubmit } from "../../_hooks/use-form-submit";
+import { useKkOptions } from "../../_hooks/use-kk-options";
 import { subscriptionApi } from "../../_services/bills-api";
-import type { DuesTypeOption } from "../../_types/bills";
+import type { DuesTypeOption, KkOption } from "../../_types/bills";
 import {
   formatDate,
   formatDuesTypeLabel,
@@ -34,17 +35,37 @@ const emptyValues = () => ({
   tanggalMulai: todayInput(),
 });
 
+const formatKkLabel = (kk: KkOption) => {
+  const head = kk.kepalaKeluarga?.nama?.trim();
+  const rt = kk.rt?.nomor ? `RT ${kk.rt.nomor}` : "";
+  return [kk.noKk, head, rt].filter(Boolean).join(" — ");
+};
+
 export function SubscribeModal({ open, duesTypes, onClose, onSuccess }: SubscribeModalProps) {
   const { submitting, error, setError, run } = useFormSubmit();
   const [values, setValues] = useState(emptyValues);
+  const [prevOpen, setPrevOpen] = useState(open);
 
-  useEffect(() => {
-    if (open) setValues(emptyValues());
-  }, [open]);
+  // Reset form saat modal baru dibuka, tanpa useEffect
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) {
+      setValues(emptyValues());
+      setError(null);
+    }
+  }
 
-  const tariffs = getActiveTariffs(
-    duesTypes.find((d) => d.id === values.jenisIuranId)?.tarifIuran ?? [],
-  );
+  const selectedDuesType = duesTypes.find((d) => d.id === values.jenisIuranId);
+  const tariffs = getActiveTariffs(selectedDuesType?.tarifIuran ?? []);
+
+  // Jika jenis iuran terikat pada satu RT, kirim rtId untuk memfilter opsi KK.
+  // Hapus `rtId` jika tipe DuesTypeOption di proyekmu memakai nama properti lain atau global.
+  const selectedRtId = (selectedDuesType as { rtId?: string } | undefined)?.rtId;
+  const {
+    options: kkOptions,
+    loading: loadingKk,
+    error: kkError,
+  } = useKkOptions({ enabled: open, rtId: selectedRtId });
 
   const handleClose = () => {
     if (submitting) return;
@@ -56,7 +77,7 @@ export function SubscribeModal({ open, duesTypes, onClose, onSuccess }: Subscrib
     e.preventDefault();
     const kkId = values.kkId.trim();
     if (!kkId || !values.jenisIuranId || !values.tarifIuranId || !values.tanggalMulai) {
-      return setError("ID KK, jenis iuran, tarif, dan tanggal mulai wajib diisi.");
+      return setError("Kartu Keluarga, jenis iuran, tarif, dan tanggal mulai wajib diisi.");
     }
 
     const result = await run(
@@ -68,6 +89,12 @@ export function SubscribeModal({ open, duesTypes, onClose, onSuccess }: Subscrib
     onSuccess(result.message || "Langganan iuran berhasil diaktifkan.");
     onClose();
   };
+
+  const kkHint = kkError
+    ? kkError
+    : !loadingKk && kkOptions.length === 0
+      ? "Tidak ada Kartu Keluarga aktif yang tersedia untuk scope ini."
+      : "Pilih Kartu Keluarga yang akan berlangganan.";
 
   return (
     <Modal
@@ -89,30 +116,19 @@ export function SubscribeModal({ open, duesTypes, onClose, onSuccess }: Subscrib
       <form id={FORM_ID} className="space-y-5 px-1 py-1" onSubmit={handleSubmit}>
         <FormError message={error} />
 
-        <FormSection title="Kartu Keluarga">
-          <Field
-            id="subscribe-kk"
-            label="ID Kartu Keluarga"
-            hint="UUID KK yang akan berlangganan."
-            className="sm:col-span-2"
-          >
-            <Input
-              id="subscribe-kk"
-              type="text"
-              placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-              value={values.kkId}
-              onChange={(e) => setValues({ ...values, kkId: e.target.value })}
-              disabled={submitting}
-            />
-          </Field>
-        </FormSection>
-
         <FormSection title="Iuran & Tarif">
           <Field id="subscribe-jenis" label="Jenis Iuran" className="sm:col-span-2">
             <select
               id="subscribe-jenis"
               value={values.jenisIuranId}
-              onChange={(e) => setValues({ ...values, jenisIuranId: e.target.value, tarifIuranId: "" })}
+              onChange={(e) =>
+                setValues({
+                  ...values,
+                  jenisIuranId: e.target.value,
+                  tarifIuranId: "",
+                  kkId: "", // reset KK agar selalu sinkron dengan filter RT jenis iuran
+                })
+              }
               disabled={submitting}
               className={SELECT_CLASS}
             >
@@ -164,6 +180,25 @@ export function SubscribeModal({ open, duesTypes, onClose, onSuccess }: Subscrib
               onChange={(e) => setValues({ ...values, tanggalMulai: e.target.value })}
               disabled={submitting}
             />
+          </Field>
+        </FormSection>
+
+        <FormSection title="Kartu Keluarga">
+          <Field id="subscribe-kk" label="Kartu Keluarga" hint={kkHint} className="sm:col-span-2">
+            <select
+              id="subscribe-kk"
+              value={values.kkId}
+              onChange={(e) => setValues({ ...values, kkId: e.target.value })}
+              disabled={submitting || loadingKk}
+              className={SELECT_CLASS}
+            >
+              <option value="">{loadingKk ? "Memuat data KK..." : "Pilih Kartu Keluarga"}</option>
+              {kkOptions.map((kk) => (
+                <option key={kk.id} value={kk.id}>
+                  {formatKkLabel(kk)}
+                </option>
+              ))}
+            </select>
           </Field>
         </FormSection>
       </form>

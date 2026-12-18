@@ -6,6 +6,7 @@ import type {
   StopSubscriptionPayload,
   SubscribePayload,
   Subscription,
+  KkOption,
 } from "../_types/bills";
 
 const FINANCE = "/api/finance";
@@ -61,4 +62,9 @@ export const subscriptionApi = {
 
 export const duesTypeApi = {
   list: () => request<DuesTypeOption[]>(`${FINANCE}/dues-types?pageSize=100`),
+};
+
+export const kkApi = {
+  list: (query?: { rtId?: string; status?: string; search?: string; pageSize?: number }) =>
+    request<KkOption[]>(`/api/civil-registry${toQuery({ pageSize: 100, ...query })}`),
 };

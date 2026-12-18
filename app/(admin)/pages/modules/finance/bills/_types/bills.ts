@@ -101,3 +101,10 @@ export type FeedbackBanner = {
   type: "success" | "error";
   text: string;
 };
+
+export type KkOption = {
+  id: string;
+  noKk: string;
+  kepalaKeluarga?: { nama: string } | null;
+  rt?: { id?: string; nomor?: string } | null;
+};
