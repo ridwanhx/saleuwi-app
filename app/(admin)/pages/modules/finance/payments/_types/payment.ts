@@ -93,3 +93,24 @@ export type FeedbackBanner = {
   type: "success" | "error";
   text: string;
 };
+
+export type PaymentDetail = Payment & {
+  midtrans: {
+    orderId: string;
+    transactionId: string | null;
+    paymentType: string;
+    grossAmount: number;
+    transactionStatus: string;
+    fraudStatus: string | null;
+    qrString: string | null;
+    qrUrl: string | null;
+    expiryTime: string;
+    settlementTime: string | null;
+  } | null;
+  transaksiKas: {
+    id: string;
+    tanggal: string;
+    nominal: number;
+    deskripsi: string;
+  } | null;
+};

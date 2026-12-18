@@ -1,17 +1,106 @@
+"use client";
+
+import Image from "next/image";
+import { useEffect, useState } from "react";
+import { paymentApi } from "../../_services/payment-api";
 import type { QrisResult as QrisResultData } from "../../_types/payment";
 import { formatDate, formatRupiah } from "../../_utils/payment-formatters";
 
-export function QrisResult({ qris }: { qris: QrisResultData }) {
+const POLL_INTERVAL_MS = 5000;
+const FINAL_STATUSES = new Set(["BERHASIL", "GAGAL", "KEDALUWARSA", "DIBATALKAN"]);
+
+function formatCountdown(ms: number): string {
+  const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
+
+export function QrisResult({
+  qris,
+  onStatusChange,
+}: {
+  qris: QrisResultData;
+  onStatusChange?: (status: string) => void;
+}) {
   const { midtrans } = qris;
+  const expiryMs = midtrans?.expiryTime ? new Date(midtrans.expiryTime).getTime() : 0;
+
+  const [status, setStatus] = useState<string>("PENDING");
+  const [remainingMs, setRemainingMs] = useState<number>(() =>
+    expiryMs ? Math.max(0, expiryMs - Date.now()) : 0,
+  );
+
+  const isExpiredByClock = expiryMs > 0 && remainingMs <= 0 && status === "PENDING";
+  const isSettled = status === "BERHASIL";
+  const isFailed =
+    status === "GAGAL" ||
+    status === "KEDALUWARSA" ||
+    status === "DIBATALKAN" ||
+    isExpiredByClock;
+
+  // Countdown timer setiap 1 detik selama status masih PENDING
+  useEffect(() => {
+    if (!expiryMs || FINAL_STATUSES.has(status)) return;
+
+    const timer = window.setInterval(() => {
+      const next = Math.max(0, expiryMs - Date.now());
+      setRemainingMs(next);
+      if (next <= 0) window.clearInterval(timer);
+    }, 1000);
+
+    return () => window.clearInterval(timer);
+  }, [expiryMs, status]);
+
+  // Polling status otomatis setiap 5 detik sampai status final atau kedaluwarsa
+  useEffect(() => {
+    if (FINAL_STATUSES.has(status) || isExpiredByClock) return;
+
+    let cancelled = false;
+    const poll = async () => {
+      const res = await paymentApi.getById(qris.id);
+      if (cancelled || !res.ok || !res.data) return;
+      if (res.data.status !== status) {
+        setStatus(res.data.status);
+        onStatusChange?.(res.data.status);
+      }
+    };
+
+    const interval = window.setInterval(() => {
+      void poll();
+    }, POLL_INTERVAL_MS);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+    };
+  }, [qris.id, status, isExpiredByClock, onStatusChange]);
 
   return (
     <div className="space-y-4 text-center">
-      {midtrans?.qrUrl ? (
-        // QR berasal dari Midtrans (domain eksternal), jadi tidak lewat next/image.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+      {isSettled ? (
+        <div
+          role="status"
+          className="rounded-md border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-200"
+        >
+          Pembayaran berhasil diterima. Tagihan Anda sudah lunas.
+        </div>
+      ) : isFailed ? (
+        <div
+          role="alert"
+          className="rounded-md bg-destructive/15 p-4 text-sm text-destructive"
+        >
+          {isExpiredByClock || status === "KEDALUWARSA"
+            ? "QRIS telah kedaluwarsa. Tutup dialog ini dan buat transaksi QRIS baru untuk membayar."
+            : "Transaksi QRIS gagal atau dibatalkan. Silakan buat transaksi baru."}
+        </div>
+      ) : midtrans?.qrUrl ? (
+        <Image
           src={midtrans.qrUrl}
           alt="QRIS pembayaran iuran"
+          width={224}
+          height={224}
+          unoptimized
           className="mx-auto h-56 w-56 rounded-lg border border-border bg-white p-2"
         />
       ) : (
@@ -25,6 +114,17 @@ export function QrisResult({ qris }: { qris: QrisResultData }) {
         {midtrans && (
           <>
             <p className="text-xs text-muted-foreground">Order ID: {midtrans.orderId}</p>
+            {!isSettled && (
+              <p
+                className={`text-xs font-medium ${
+                  isExpiredByClock || remainingMs < 2 * 60 * 1000
+                    ? "text-destructive"
+                    : "text-foreground"
+                }`}
+              >
+                Sisa waktu: {formatCountdown(remainingMs)}
+              </p>
+            )}
             <p className="text-xs text-muted-foreground">
               Berlaku hingga {formatDate(midtrans.expiryTime)}
             </p>
@@ -32,10 +132,12 @@ export function QrisResult({ qris }: { qris: QrisResultData }) {
         )}
       </div>
 
-      <p className="text-xs text-muted-foreground">
-        Scan dengan aplikasi e-wallet atau mobile banking. Status pembayaran diperbarui otomatis setelah
-        pembayaran diterima.
-      </p>
+      {!isSettled && !isFailed && (
+        <p className="text-xs text-muted-foreground">
+          Scan dengan aplikasi e-wallet atau mobile banking. Status pembayaran diperbarui otomatis
+          setiap 5 detik.
+        </p>
+      )}
     </div>
   );
 }

@@ -45,7 +45,8 @@ export const STATUS_BADGE: Record<
 export const PAYMENT_PAGE_SIZE = 10;
 
 export const PAYMENT_ROUTES = {
-  list: "/pages/finance/payments",
+  list: "/pages/modules/finance/payments",
+  detail: (id: string) => `/pages/modules/finance/payments/detail/${id}`,
 } as const;
 
 /** Maksimal tagihan BELUM_BAYAR yang dimuat ke modal bayar (batas pageSize API). */

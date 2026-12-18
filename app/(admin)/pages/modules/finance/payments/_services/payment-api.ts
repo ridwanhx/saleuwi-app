@@ -3,6 +3,7 @@ import type {
   ManualPaymentPayload,
   PayableBill,
   Payment,
+  PaymentDetail,
   PaymentMeta,
   QrisResult,
   StatusFilterId,
@@ -49,6 +50,9 @@ export const paymentApi = {
         pageSize: params.pageSize,
       })}`,
     ),
+
+  getById: (id: string) =>
+    request<PaymentDetail>(`${BASE}/${encodeURIComponent(id)}`),
 
   payableBills: () =>
     request<PayableBill[]>(
