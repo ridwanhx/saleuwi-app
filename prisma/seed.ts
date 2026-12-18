@@ -14,8 +14,8 @@ const ROLES_SEED = [
   { kode: "SUPERADMIN", nama: "Superadmin", levelScope: LevelScope.GLOBAL },
   { kode: "KETUA_RW", nama: "Ketua RW", levelScope: LevelScope.RW },
   { kode: "KETUA_RT", nama: "Ketua RT", levelScope: LevelScope.RT },
-  { kode: "BENDAHARA", nama: "Bendahara", levelScope: LevelScope.RW },
-  { kode: "SEKRETARIS", nama: "Sekretaris", levelScope: LevelScope.RW },
+  { kode: "BENDAHARA", nama: "Bendahara", levelScope: LevelScope.RT },
+  { kode: "SEKRETARIS", nama: "Sekretaris", levelScope: LevelScope.RT },
   { kode: "WARGA", nama: "Warga", levelScope: LevelScope.SELF },
 ] as const;
 

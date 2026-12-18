@@ -83,7 +83,7 @@ export async function resolveScopeIds(params: {
     const rw = await prisma.rw.findUnique({ where: { id: rwId }, select: { id: true } });
     if (!rw) throw new Error("RW_NOT_FOUND");
 
-    // Scope RW (Ketua RW, Sekretaris, Bendahara) selalu berlaku untuk seluruh RW (rtId = null)
+    // Scope RT (Ketua RT, Sekretaris, Bendahara)
     return { rwId: rw.id, rtId: null };
   }
 
