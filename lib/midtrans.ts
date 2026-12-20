@@ -77,7 +77,9 @@ export function verifyMidtransSignature(params: {
   signatureKey: string;
 }): boolean {
   const { serverKey } = getMidtransConfig();
-  const raw = `${params.orderId}${params.statusCode}${params.grossAmount}${serverKey}`;
+  const secretKey = process.env.MIDTRANS_SECRET_KEY?.trim() || serverKey;
+
+  const raw = `${params.orderId}${params.statusCode}${params.grossAmount}${secretKey}`;
   const expectedHex = createHash("sha512").update(raw).digest("hex");
 
   const a = Buffer.from(expectedHex, "utf8");

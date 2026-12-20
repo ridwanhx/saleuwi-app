@@ -1,7 +1,10 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { ExternalLink, QrCode } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useState } from "react";
+import { useMidtransSnap } from "../../_hooks/use-midtrans-snap";
 import { paymentApi } from "../../_services/payment-api";
 import type { QrisResult as QrisResultData } from "../../_types/payment";
 import { formatDate, formatRupiah } from "../../_utils/payment-formatters";
@@ -23,6 +26,7 @@ export function QrisResult({
   qris: QrisResultData;
   onStatusChange?: (status: string) => void;
 }) {
+  const { pay } = useMidtransSnap();
   const { midtrans } = qris;
   const expiryMs = midtrans?.expiryTime ? new Date(midtrans.expiryTime).getTime() : 0;
 
@@ -38,6 +42,11 @@ export function QrisResult({
     status === "KEDALUWARSA" ||
     status === "DIBATALKAN" ||
     isExpiredByClock;
+
+  const isSnapUrl = Boolean(midtrans?.qrUrl && midtrans.qrUrl.includes("/snap/"));
+  const snapToken = isSnapUrl
+    ? midtrans?.qrUrl?.split("/").filter(Boolean).pop() ?? null
+    : null;
 
   // Countdown timer setiap 1 detik selama status masih PENDING
   useEffect(() => {
@@ -76,6 +85,24 @@ export function QrisResult({
     };
   }, [qris.id, status, isExpiredByClock, onStatusChange]);
 
+  const handleOpenSnap = () => {
+    if (!midtrans?.qrUrl) return;
+    if (snapToken) {
+      const opened = pay(snapToken, {
+        onSuccess: () => {
+          setStatus("BERHASIL");
+          onStatusChange?.("BERHASIL");
+        },
+        onError: () => {
+          setStatus("GAGAL");
+          onStatusChange?.("GAGAL");
+        },
+      });
+      if (opened) return;
+    }
+    window.open(midtrans.qrUrl, "_blank", "noopener,noreferrer");
+  };
+
   return (
     <div className="space-y-4 text-center">
       {isSettled ? (
@@ -93,6 +120,27 @@ export function QrisResult({
           {isExpiredByClock || status === "KEDALUWARSA"
             ? "QRIS telah kedaluwarsa. Tutup dialog ini dan buat transaksi QRIS baru untuk membayar."
             : "Transaksi QRIS gagal atau dibatalkan. Silakan buat transaksi baru."}
+        </div>
+      ) : isSnapUrl && midtrans?.qrUrl ? (
+        <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-muted/30 p-6">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <QrCode className="h-6 w-6" />
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Klik tombol di bawah untuk menampilkan QRIS dan menyelesaikan pembayaran.
+          </p>
+          <Button type="button" onClick={handleOpenSnap}>
+            Buka QRIS &amp; Bayar Sekarang
+          </Button>
+          <a
+            href={midtrans.qrUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground hover:underline"
+          >
+            Buka di tab baru
+            <ExternalLink className="h-3 w-3" />
+          </a>
         </div>
       ) : midtrans?.qrUrl ? (
         <Image

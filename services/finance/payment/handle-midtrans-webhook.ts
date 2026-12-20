@@ -130,6 +130,8 @@ export async function handleMidtransWebhook(payload: MidtransWebhookPayload) {
     const isExpired = transactionStatus === "expire";
     const isCancelled = transactionStatus === "cancel";
     const isDenied = transactionStatus === "deny";
+    const isRefunded =
+      transactionStatus === "refund" || transactionStatus === "partial_refund";
 
     const now = new Date();
     const settlementTime = settlementTimeRaw
@@ -206,10 +208,10 @@ export async function handleMidtransWebhook(payload: MidtransWebhookPayload) {
           tagihanIds,
         },
       });
-    } else if (isExpired || isCancelled || isDenied) {
+    } else if (isExpired || isCancelled || isDenied || isRefunded) {
       const nextStatus = isExpired
         ? StatusPembayaran.KEDALUWARSA
-        : isCancelled
+        : isCancelled || isRefunded
           ? StatusPembayaran.DIBATALKAN
           : StatusPembayaran.GAGAL;
 
