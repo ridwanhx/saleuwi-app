@@ -195,6 +195,7 @@ export async function createQrisPayment(
     return {
       ...updated,
       totalBayar: Number(updated.totalBayar),
+      snapToken: charge.snapToken,
     };
   });
 }

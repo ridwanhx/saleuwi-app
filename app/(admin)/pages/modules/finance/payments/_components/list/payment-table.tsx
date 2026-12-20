@@ -12,6 +12,7 @@ type PaymentTableProps = {
   hasActiveFilter: boolean;
   canVerify: boolean;
   onVerify: (payment: Payment) => void;
+  onPay: (payment: Payment) => void;
   onResetFilters: () => void;
 };
 
@@ -21,6 +22,7 @@ export function PaymentTable({
   hasActiveFilter,
   canVerify,
   onVerify,
+  onPay,
   onResetFilters,
 }: PaymentTableProps) {
   if (loading) {
@@ -61,6 +63,7 @@ export function PaymentTable({
               payment={payment}
               canVerify={canVerify}
               onVerify={onVerify}
+              onPay={onPay}
             />
           ))}
         </tbody>

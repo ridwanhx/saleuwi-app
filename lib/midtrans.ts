@@ -8,18 +8,22 @@ function getMidtransConfig() {
   const baseUrl = isProd
     ? "https://api.midtrans.com"
     : "https://api.sandbox.midtrans.com";
+  const snapBaseUrl = isProd
+    ? "https://app.midtrans.com"
+    : "https://app.sandbox.midtrans.com";
 
-  return { serverKey, baseUrl };
+  return { serverKey, baseUrl, snapBaseUrl };
 }
 
 export async function createMidtransQrisCharge(params: {
   orderId: string;
   grossAmount: number;
 }) {
-  const { serverKey, baseUrl } = getMidtransConfig();
+  const { serverKey, snapBaseUrl } = getMidtransConfig();
   const auth = Buffer.from(`${serverKey}:`).toString("base64");
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, "");
 
-  const res = await fetch(`${baseUrl}/v2/charge`, {
+  const res = await fetch(`${snapBaseUrl}/snap/v1/transactions`, {
     method: "POST",
     headers: {
       Accept: "application/json",
@@ -27,41 +31,41 @@ export async function createMidtransQrisCharge(params: {
       Authorization: `Basic ${auth}`,
     },
     body: JSON.stringify({
-      payment_type: "qris",
       transaction_details: {
         order_id: params.orderId,
         gross_amount: params.grossAmount,
       },
-      qris: { acquirer: "gopay" },
+      enabled_payments: ["other_qris", "gopay"],
+      ...(appUrl
+        ? {
+            callbacks: {
+              finish: `${appUrl}/pages/modules/finance/payments`,
+            },
+          }
+        : {}),
     }),
   });
 
   const data = (await res.json()) as {
-    status_code?: string;
-    status_message?: string;
-    transaction_id?: string;
-    order_id?: string;
-    gross_amount?: string;
-    transaction_status?: string;
-    qr_string?: string;
-    expiry_time?: string;
-    actions?: Array<{ name: string; url: string }>;
+    token?: string;
+    redirect_url?: string;
+    error_messages?: string[];
   };
 
-  if (!res.ok || (data.status_code !== "201" && data.status_code !== "200")) {
-    throw new Error(`MIDTRANS_CHARGE_FAILED:${data.status_message ?? res.status}`);
+  if (!res.ok || !data.token || !data.redirect_url) {
+    console.error("[Midtrans Snap Failed]", { snapBaseUrl, httpStatus: res.status, data });
+    throw new Error(
+      `MIDTRANS_CHARGE_FAILED:${data.error_messages?.join(", ") ?? res.status}`,
+    );
   }
 
-  const qrAction = data.actions?.find((a) => a.name === "generate-qr-code");
-
   return {
-    transactionId: data.transaction_id ?? null,
-    transactionStatus: data.transaction_status ?? "pending",
-    qrString: data.qr_string ?? null,
-    qrUrl: qrAction?.url ?? null,
-    expiryTime: data.expiry_time
-      ? new Date(data.expiry_time.replace(" ", "T") + "+07:00")
-      : new Date(Date.now() + 15 * 60 * 1000),
+    transactionId: null,
+    transactionStatus: "pending",
+    qrString: null,
+    qrUrl: data.redirect_url,
+    snapToken: data.token,
+    expiryTime: new Date(Date.now() + 15 * 60 * 1000),
     raw: data,
   };
 }

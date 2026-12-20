@@ -46,6 +46,11 @@ export type Payment = {
   createdAt: string;
   kartuKeluarga: PaymentKk;
   manual: PaymentManual | null;
+  midtrans?: {
+    orderId: string;
+    qrUrl: string | null;
+    expiryTime: string;
+  } | null;
   items: PaymentItem[];
 };
 

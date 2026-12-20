@@ -2,6 +2,7 @@
 
 import { Card, CardContent } from "@/components/ui/card";
 import { useState } from "react";
+import { useMidtransSnap } from "../../_hooks/use-midtrans-snap";
 import { usePaymentFilters } from "../../_hooks/use-payment-filters";
 import { usePaymentStats } from "../../_hooks/use-payment-stats";
 import { usePayments } from "../../_hooks/use-payments";
@@ -25,6 +26,7 @@ export function PaymentListView({ canCreate = false, canVerify = false }: Paymen
   const filters = usePaymentFilters();
   const data = usePayments(filters);
   const stats = usePaymentStats();
+  const { pay } = useMidtransSnap();
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [verifying, setVerifying] = useState<Payment | null>(null);
@@ -36,6 +38,31 @@ export function PaymentListView({ canCreate = false, canVerify = false }: Paymen
   const handleMutated = (message: string) => {
     data.notify("success", message);
     void Promise.all([data.refresh(), stats.reload()]);
+  };
+
+  const handlePay = (payment: Payment) => {
+    const snapToken = payment.midtrans?.qrUrl?.split("/").filter(Boolean).pop();
+    if (!snapToken) {
+      data.notify("error", "Token pembayaran Midtrans tidak ditemukan.");
+      return;
+    }
+
+    pay(snapToken, {
+      onSuccess: () => {
+        data.notify("success", "Pembayaran berhasil! Memperbarui status pembayaran...");
+        void Promise.all([data.refresh(true), stats.reload()]);
+        window.setTimeout(() => {
+          void Promise.all([data.refresh(true), stats.reload()]);
+        }, 2500);
+      },
+      onPending: () => {
+        data.notify("success", "Pembayaran sedang menunggu penyelesaian.");
+        void Promise.all([data.refresh(true), stats.reload()]);
+      },
+      onError: () => {
+        data.notify("error", "Pembayaran gagal. Silakan coba lagi.");
+      },
+    });
   };
 
   return (
@@ -68,6 +95,7 @@ export function PaymentListView({ canCreate = false, canVerify = false }: Paymen
             hasActiveFilter={filters.hasActiveFilter}
             canVerify={canVerify}
             onVerify={setVerifying}
+            onPay={handlePay}
             onResetFilters={filters.reset}
           />
         </CardContent>

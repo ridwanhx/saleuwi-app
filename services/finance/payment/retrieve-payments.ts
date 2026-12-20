@@ -78,6 +78,13 @@ export async function retrievePayments(options?: {
             berkas: { select: { id: true, namaAsli: true, mimeType: true } },
           },
         },
+        midtrans: {
+          select: {
+            orderId: true,
+            qrUrl: true,
+            expiryTime: true,
+          },
+        },
         pembayaranTagihan: {
           select: {
             nominalDialokasikan: true,

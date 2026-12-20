@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
-import { BadgeCheck, Eye, Wallet } from "lucide-react";
+import { BadgeCheck, Eye, FileText, QrCode, Wallet } from "lucide-react";
+import Link from "next/link";
 import { METHOD_LABEL } from "../../_constants/payment";
 import type { Payment } from "../../_types/payment";
 import {
@@ -23,12 +24,14 @@ type PaymentTableRowProps = {
   payment: Payment;
   canVerify: boolean;
   onVerify: (payment: Payment) => void;
+  onPay: (payment: Payment) => void;
 };
 
-export function PaymentTableRow({ payment, canVerify, onVerify }: PaymentTableRowProps) {
-  const { kartuKeluarga: kk, manual, items } = payment;
+export function PaymentTableRow({ payment, canVerify, onVerify, onPay }: PaymentTableRowProps) {
+  const { kartuKeluarga: kk, manual, midtrans, items } = payment;
   const title = getKkTitle(kk);
   const isPendingManual = payment.status === "PENDING" && Boolean(manual);
+  const isPendingMidtrans = payment.status === "PENDING" && Boolean(midtrans?.qrUrl);
   const hiddenItems = items.length - MAX_VISIBLE_ITEMS;
 
   return (
@@ -73,11 +76,31 @@ export function PaymentTableRow({ payment, canVerify, onVerify }: PaymentTableRo
 
       <td className="px-4 py-3">
         <div className="flex items-center justify-end gap-1">
+          <Link
+            href={`/pages/modules/finance/payments/detail/${payment.id}`}
+            title="Lihat detail pembayaran"
+            aria-label={`Lihat detail pembayaran ${title}`}
+            className={ACTION_DEFAULT}
+          >
+            <FileText className="h-4 w-4" />
+          </Link>
+          {isPendingMidtrans && (
+            <button
+              type="button"
+              onClick={() => onPay(payment)}
+              title="Lanjutkan pembayaran / Buka QR"
+              aria-label={`Lanjutkan pembayaran ${title}`}
+              className={ACTION_SUCCESS}
+            >
+              <QrCode className="h-4 w-4" />
+            </button>
+          )}
           {manual && (
             <a
               href={getProofHref(manual.berkasId)}
               target="_blank"
               rel="noopener noreferrer"
+              title="Lihat bukti transfer"
               aria-label="Lihat bukti"
               className={ACTION_DEFAULT}
             >
@@ -88,6 +111,7 @@ export function PaymentTableRow({ payment, canVerify, onVerify }: PaymentTableRo
             <button
               type="button"
               onClick={() => onVerify(payment)}
+              title="Verifikasi pembayaran"
               aria-label={`Verifikasi pembayaran ${title}`}
               className={ACTION_SUCCESS}
             >
