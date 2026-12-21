@@ -6,6 +6,7 @@ import {
 } from "@/app/generated/prisma/enums";
 import type { Prisma } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
+import { recordAuditLog } from "@/services/audit.service";
 
 type KkDeactivatedPayload = {
   kkId?: string;
@@ -20,6 +21,8 @@ export async function deactivateFinanceForKk(
     effectiveDate: Date;
     alasanHenti?: string;
     includeCurrentMonth?: boolean;
+    rwId?: string | null;
+    rtId?: string | null;
   }
 ) {
   const {
@@ -57,6 +60,35 @@ export async function deactivateFinanceForKk(
     },
   });
 
+  let { rwId = null, rtId = null } = params;
+  if (!rwId || !rtId) {
+    const kk = await tx.kartuKeluarga.findUnique({
+      where: { id: kkId },
+      select: { rtId: true, rt: { select: { rwId: true } } },
+    });
+    rtId = rtId ?? kk?.rtId ?? null;
+    rwId = rwId ?? kk?.rt.rwId ?? null;
+  }
+
+  await recordAuditLog(tx, {
+    actorId: null,
+    actorRole: "SYSTEM_OUTBOX",
+    rwId,
+    rtId,
+    aksi: "KK_FINANCE_DEACTIVATED",
+    entitas: "kartu_keluarga",
+    entitasId: kkId,
+    ringkasan: `Penghentian otomatis KK ${kkId}: ${stoppedSubscriptions.count} langganan & ${stoppedBills.count} tagihan dihentikan`,
+    dataBaru: {
+      kkId,
+      effectiveDate: effectiveDate.toISOString(),
+      includeCurrentMonth,
+      alasanHenti,
+      stoppedSubscriptions: stoppedSubscriptions.count,
+      stoppedBills: stoppedBills.count,
+    },
+  });
+
   return {
     stoppedSubscriptions: stoppedSubscriptions.count,
     stoppedBills: stoppedBills.count,
@@ -89,7 +121,9 @@ export async function processFinanceOutboxEvents(limit = 50) {
           kkId,
           effectiveDate,
           alasanHenti: "KK dinonaktifkan",
-          includeCurrentMonth: false, // samakan dengan pilihan bisnis Anda
+          includeCurrentMonth: false,
+          rwId: event.rwId,
+          rtId: event.rtId,
         });
 
         await tx.outboxEvent.update({
