@@ -32,8 +32,12 @@ export function BillsPanel({ canManage, duesTypes }: BillsPanelProps) {
 
   const [statsVersion, setStatsVersion] = useState(0);
   const statsBase = useMemo(
-    () => ({ periode: filters.query.periode, jenisIuranId: filters.query.jenisIuranId }),
-    [filters.query.periode, filters.query.jenisIuranId],
+    () => ({
+      periode: filters.query.periode,
+      jenisIuranId: filters.query.jenisIuranId,
+      search: filters.query.search,
+    }),
+    [filters.query.periode, filters.query.jenisIuranId, filters.query.search],
   );
   const counts = useStatusCounts(billApi.list, statsBase, BILL_STATUSES, statsVersion);
 
@@ -97,6 +101,9 @@ export function BillsPanel({ canManage, duesTypes }: BillsPanelProps) {
             periode={filters.periode}
             jenisIuranId={filters.jenisIuranId}
             duesTypes={duesTypes}
+            search={filters.search}
+            onSearchChange={filters.setSearch}
+            searchPlaceholder="Cari nama warga atau jenis tagihan..."
             hasActiveFilter={filters.hasActiveFilter}
             onStatusChange={filters.setStatus}
             onPeriodeChange={filters.setPeriode}

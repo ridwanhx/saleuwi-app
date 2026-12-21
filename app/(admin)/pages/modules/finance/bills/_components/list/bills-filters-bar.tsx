@@ -1,16 +1,18 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { RefreshCcw } from "lucide-react";
+import { RefreshCcw, Search } from "lucide-react";
 import type { DuesTypeOption } from "../../_types/bills";
 import { formatDuesTypeLabel } from "../../_utils/bills-formatters";
 
 type BillsFiltersBarProps = {
   status: string;
   statusOptions: readonly { id: string; label: string }[];
-  /** Isi hanya untuk tab Tagihan; tab Langganan tidak punya filter periode. */
   periode?: string;
   jenisIuranId: string;
+  search: string;
+  onSearchChange: (value: string) => void;
+  searchPlaceholder?: string;
   duesTypes: DuesTypeOption[];
   hasActiveFilter: boolean;
   onStatusChange: (value: string) => void;
@@ -24,6 +26,9 @@ export function BillsFiltersBar({
   statusOptions,
   periode,
   jenisIuranId,
+  search,
+  onSearchChange,
+  searchPlaceholder,
   duesTypes,
   hasActiveFilter,
   onStatusChange,
@@ -33,7 +38,19 @@ export function BillsFiltersBar({
 }: BillsFiltersBarProps) {
   return (
     <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-      <div className="flex flex-1 flex-col gap-3 md:flex-row md:items-center">
+      <div className="flex flex-1 flex-col gap-3 md:flex-row md:flex-wrap md:items-center">
+        <div className="relative w-full md:w-64">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            type="search"
+            aria-label="Cari nama kepala keluarga atau jenis iuran"
+            value={search}
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder={searchPlaceholder ?? "Cari nama warga / iuran..."}
+            className="pl-9"
+          />
+        </div>
+
         {onPeriodeChange && (
           <div className="md:w-48">
             <Input

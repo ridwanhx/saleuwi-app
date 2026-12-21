@@ -74,6 +74,7 @@ export type ListQuery = {
   status?: string;
   periode?: string;
   jenisIuranId?: string;
+  search?: string;
   page?: number;
   pageSize?: number;
 };

@@ -33,8 +33,11 @@ export function SubscriptionsPanel({ canManage, duesTypes }: SubscriptionsPanelP
 
   const [statsVersion, setStatsVersion] = useState(0);
   const statsBase = useMemo(
-    () => ({ jenisIuranId: filters.query.jenisIuranId }),
-    [filters.query.jenisIuranId],
+    () => ({
+      jenisIuranId: filters.query.jenisIuranId,
+      search: filters.query.search,
+    }),
+    [filters.query.jenisIuranId, filters.query.search],
   );
   const counts = useStatusCounts(subscriptionApi.list, statsBase, SUBSCRIPTION_STATUSES, statsVersion);
 
@@ -97,6 +100,9 @@ export function SubscriptionsPanel({ canManage, duesTypes }: SubscriptionsPanelP
             statusOptions={SUBSCRIPTION_STATUS_FILTER_OPTIONS}
             jenisIuranId={filters.jenisIuranId}
             duesTypes={duesTypes}
+            search={filters.search}
+            onSearchChange={filters.setSearch}
+            searchPlaceholder="Cari nama warga atau jenis iuran..."
             hasActiveFilter={filters.hasActiveFilter}
             onStatusChange={filters.setStatus}
             onJenisIuranChange={filters.setJenisIuran}

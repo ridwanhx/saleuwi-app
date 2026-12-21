@@ -30,6 +30,7 @@ export async function GET(req: Request) {
       status: (statusParam as StatusTagihan) || undefined,
       periode: searchParams.get("periode") || undefined,
       maskNoKk,
+      search: searchParams.get("search") || undefined,
       page: Number(searchParams.get("page")) || undefined,
       pageSize: Number(searchParams.get("pageSize")) || undefined,
     });

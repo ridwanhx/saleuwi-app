@@ -13,6 +13,7 @@ export async function retrieveTagihan(options?: {
   status?: StatusTagihan;
   periode?: string;
   maskNoKk?: boolean;
+  search?: string;
   page?: number;
   pageSize?: number;
 }) {
@@ -20,6 +21,7 @@ export async function retrieveTagihan(options?: {
   const pageSize = Math.min(100, Math.max(1, Math.floor(options?.pageSize ?? 20)));
   const shouldMask = options?.maskNoKk ?? true;
   const periodeDate = options?.periode ? normalizePeriode(options.periode) : undefined;
+  const keyword = options?.search?.trim();
 
   const scopeOr: Prisma.TagihanWhereInput[] = [];
   if (options?.scope && !options.scope.isGlobal) {
@@ -44,6 +46,34 @@ export async function retrieveTagihan(options?: {
       ...(options?.jenisIuranId ? [{ jenisIuranId: options.jenisIuranId }] : []),
       ...(options?.status ? [{ status: options.status }] : []),
       ...(periodeDate ? [{ periode: periodeDate }] : []),
+      ...(keyword
+        ? [
+            {
+              OR: [
+                {
+                  kartuKeluarga: {
+                    warga: {
+                      some: {
+                        hubunganKeluarga: "KEPALA_KELUARGA" as const,
+                        namaLengkap: { contains: keyword, mode: "insensitive" as const },
+                      },
+                    },
+                  },
+                },
+                {
+                  jenisIuran: {
+                    nama: { contains: keyword, mode: "insensitive" as const },
+                  },
+                },
+                {
+                  jenisIuran: {
+                    kode: { contains: keyword, mode: "insensitive" as const },
+                  },
+                },
+              ],
+            },
+          ]
+        : []),
     ],
   };
 

@@ -12,12 +12,15 @@ export async function retrieveLanggananIuran(options?: {
   jenisIuranId?: string;
   status?: StatusLangganan;
   maskNoKk?: boolean;
+  search?: string;
   page?: number;
   pageSize?: number;
 }) {
   const page = Math.max(1, Math.floor(options?.page ?? 1));
   const pageSize = Math.min(100, Math.max(1, Math.floor(options?.pageSize ?? 20)));
   const shouldMask = options?.maskNoKk ?? true;
+
+  const keyword = options?.search?.trim();
 
   const scopeOr: Prisma.LanggananIuranWhereInput[] = [];
   if (options?.scope && !options.scope.isGlobal) {
@@ -41,6 +44,34 @@ export async function retrieveLanggananIuran(options?: {
       ...(options?.kkId ? [{ kkId: options.kkId }] : []),
       ...(options?.jenisIuranId ? [{ jenisIuranId: options.jenisIuranId }] : []),
       ...(options?.status ? [{ status: options.status }] : []),
+      ...(keyword
+        ? [
+            {
+              OR: [
+                {
+                  kartuKeluarga: {
+                    warga: {
+                      some: {
+                        hubunganKeluarga: "KEPALA_KELUARGA" as const,
+                        namaLengkap: { contains: keyword, mode: "insensitive" as const },
+                      },
+                    },
+                  },
+                },
+                {
+                  jenisIuran: {
+                    nama: { contains: keyword, mode: "insensitive" as const },
+                  },
+                },
+                {
+                  jenisIuran: {
+                    kode: { contains: keyword, mode: "insensitive" as const },
+                  },
+                },
+              ],
+            },
+          ]
+        : []),
     ],
   };
 

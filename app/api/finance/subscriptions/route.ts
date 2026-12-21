@@ -34,6 +34,7 @@ export async function GET(req: Request) {
       jenisIuranId: searchParams.get("jenisIuranId") || undefined,
       status: (statusParam as StatusLangganan) || undefined,
       maskNoKk,
+      search: searchParams.get("search") || undefined,
       page: Number(searchParams.get("page")) || undefined,
       pageSize: Number(searchParams.get("pageSize")) || undefined,
     });
