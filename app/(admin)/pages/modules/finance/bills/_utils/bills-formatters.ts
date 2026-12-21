@@ -13,6 +13,12 @@ export function getBillBadgeVariant(status: string): BadgeVariant {
   }
 }
 
+export function formatPeriode(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "-";
+  return new Intl.DateTimeFormat("id-ID", { month: "short", year: "numeric", timeZone: "UTC" }).format(date);
+}
+
 export function getSubscriptionBadgeVariant(status: string): BadgeVariant {
   return status.toUpperCase() === "AKTIF" ? "success" : "warning";
 }

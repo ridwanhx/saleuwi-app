@@ -44,6 +44,7 @@ export function BillTable({ bills, loading, hasActiveFilter, onResetFilters }: B
                 {column}
               </th>
             ))}
+            <th className="py-3 pr-4 text-center font-medium text-muted-foreground">Aksi</th>
           </tr>
         </thead>
         <tbody>

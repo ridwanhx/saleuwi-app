@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { BadgeCheck, Eye, FileText, QrCode, Wallet } from "lucide-react";
+import { BadgeCheck, Eye, QrCode, Wallet } from "lucide-react";
 import Link from "next/link";
 import { METHOD_LABEL } from "../../_constants/payment";
 import type { Payment } from "../../_types/payment";
@@ -82,7 +82,7 @@ export function PaymentTableRow({ payment, canVerify, onVerify, onPay }: Payment
             aria-label={`Lihat detail pembayaran ${title}`}
             className={ACTION_DEFAULT}
           >
-            <FileText className="h-4 w-4" />
+            <Eye className="h-4 w-4" />
           </Link>
           {isPendingMidtrans && (
             <button

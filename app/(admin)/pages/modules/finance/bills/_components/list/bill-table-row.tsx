@@ -1,4 +1,6 @@
 import { Badge } from "@/components/ui/badge";
+import { Eye } from "lucide-react";
+import Link from "next/link";
 import { BILL_STATUS_LABEL } from "../../_constants/bills";
 import type { Bill, BillStatus } from "../../_types/bills";
 import {
@@ -42,6 +44,19 @@ export function BillTableRow({ bill }: { bill: Bill }) {
             {bill.alasanHenti}
           </p>
         )}
+      </td>
+
+      <td className="px-4 py-3">
+        <div className="flex items-center justify-center">
+          <Link
+            href={`/pages/modules/finance/bills/detail/${bill.id}`}
+            title="Lihat detail tagihan"
+            aria-label={`Lihat detail tagihan ${bill.jenisIuran.nama}`}
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <Eye className="h-4 w-4" />
+          </Link>
+        </div>
       </td>
     </tr>
   );

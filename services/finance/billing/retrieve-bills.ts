@@ -47,7 +47,7 @@ export async function retrieveTagihan(options?: {
     ],
   };
 
-  const [total, rows] = await prisma.$transaction([
+  const [total, rows] = await Promise.all([
     prisma.tagihan.count({ where }),
     prisma.tagihan.findMany({
       where,
