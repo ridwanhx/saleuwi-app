@@ -4,8 +4,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { ArrowLeft, Check, Printer, Wallet } from "lucide-react";
+import { ArrowLeft, Check, Download, Printer, Wallet, X } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import { METHOD_LABEL } from "../../_constants/payment";
 import { usePaymentDetail } from "../../_hooks/use-payment-detail";
 import {
@@ -24,6 +25,8 @@ type PaymentInvoiceViewProps = {
 
 export function PaymentInvoiceView({ id }: PaymentInvoiceViewProps) {
   const { payment, loading, error, reload } = usePaymentDetail(id);
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
 
   if (loading && !payment) return <PaymentDetailFallback />;
 
@@ -45,6 +48,33 @@ export function PaymentInvoiceView({ id }: PaymentInvoiceViewProps) {
     payment.midtrans?.orderId ?? `INV-${payment.id.slice(0, 8).toUpperCase()}`;
   const subtotal = payment.items.reduce((sum, item) => sum + item.nominalDialokasikan, 0);
 
+  const handleDownloadPdf = async () => {
+    setDownloading(true);
+    setDownloadError(null);
+    try {
+      const res = await fetch(`/api/finance/payments/${payment.id}/invoice/pdf`);
+      if (!res.ok) {
+        throw new Error("Gagal mengunduh kuitansi PDF. Silakan coba lagi.");
+      }
+
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `kuitansi-${invoiceNo}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setDownloadError(
+        err instanceof Error ? err.message : "Gagal mengunduh kuitansi PDF.",
+      );
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between print:hidden">
@@ -58,15 +88,44 @@ export function PaymentInvoiceView({ id }: PaymentInvoiceViewProps) {
           </Link>
         </Button>
 
-        <Button
-          type="button"
-          onClick={() => window.print()}
-          className="w-full gap-2 sm:w-auto"
-        >
-          <Printer className="h-4 w-4" />
-          Cetak PDF
-        </Button>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => window.print()}
+            className="w-full gap-2 sm:w-auto"
+          >
+            <Printer className="h-4 w-4" />
+            Print
+          </Button>
+          <Button
+            type="button"
+            onClick={() => void handleDownloadPdf()}
+            disabled={downloading}
+            className="w-full gap-2 sm:w-auto"
+          >
+            <Download className="h-4 w-4" />
+            {downloading ? "Mengunduh..." : "Download PDF"}
+          </Button>
+        </div>
       </div>
+
+      {downloadError && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 rounded-lg bg-destructive/15 px-4 py-3 text-sm text-destructive print:hidden"
+        >
+          <span>{downloadError}</span>
+          <button
+            type="button"
+            onClick={() => setDownloadError(null)}
+            aria-label="Tutup pemberitahuan"
+            className="cursor-pointer rounded p-1 hover:bg-destructive/10"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
 
       <Card className="mx-auto max-w-full print:max-w-none print:border-0 print:shadow-none">
         <CardContent className="space-y-8 p-6 sm:p-8">
