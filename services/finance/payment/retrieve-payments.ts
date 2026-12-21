@@ -4,6 +4,7 @@ import { decryptNoKk } from "@/lib/nik-crypto";
 import prisma from "@/lib/prisma";
 import { maskNoKk } from "@/services/civil-registry/_lib";
 import type { FinanceScopeFilter } from "../_lib";
+import { expireOverdueMidtransPayments } from "./expire-overdue-payments";
 
 export async function retrievePayments(options?: {
   scope?: FinanceScopeFilter;
@@ -14,6 +15,8 @@ export async function retrievePayments(options?: {
   page?: number;
   pageSize?: number;
 }) {
+  await expireOverdueMidtransPayments();
+
   const page = Math.max(1, Math.floor(options?.page ?? 1));
   const pageSize = Math.min(100, Math.max(1, Math.floor(options?.pageSize ?? 20)));
   const shouldMask = options?.maskNoKk ?? true;
@@ -40,7 +43,7 @@ export async function retrievePayments(options?: {
     ],
   };
 
-  const [total, rows] = await prisma.$transaction([
+  const [total, rows] = await Promise.all([
     prisma.pembayaran.count({ where }),
     prisma.pembayaran.findMany({
       where,

@@ -1,6 +1,9 @@
+"use client";
+
 import { cn } from "@/lib/utils";
 import { BadgeCheck, Eye, QrCode, Wallet } from "lucide-react";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { METHOD_LABEL } from "../../_constants/payment";
 import type { Payment } from "../../_types/payment";
 import {
@@ -30,8 +33,20 @@ type PaymentTableRowProps = {
 export function PaymentTableRow({ payment, canVerify, onVerify, onPay }: PaymentTableRowProps) {
   const { kartuKeluarga: kk, manual, midtrans, items } = payment;
   const title = getKkTitle(kk);
+  const [now, setNow] = useState(() => Date.now());
+
+  const expiryMs = midtrans?.expiryTime ? new Date(midtrans.expiryTime).getTime() : 0;
+  const isExpired = expiryMs > 0 && expiryMs <= now;
+
+  useEffect(() => {
+    if (payment.status !== "PENDING" || !expiryMs || isExpired) return;
+    const id = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, [payment.status, expiryMs, isExpired]);
+
   const isPendingManual = payment.status === "PENDING" && Boolean(manual);
-  const isPendingMidtrans = payment.status === "PENDING" && Boolean(midtrans?.qrUrl);
+  const isPendingMidtrans =
+    payment.status === "PENDING" && Boolean(midtrans?.qrUrl) && !isExpired;
   const hiddenItems = items.length - MAX_VISIBLE_ITEMS;
 
   return (
@@ -72,6 +87,9 @@ export function PaymentTableRow({ payment, canVerify, onVerify, onPay }: Payment
 
       <td className="px-4 py-3">
         <PaymentStatusBadge status={payment.status} />
+        {payment.status === "PENDING" && isExpired && (
+          <p className="mt-1 text-xs text-destructive">Kedaluwarsa</p>
+        )}
       </td>
 
       <td className="px-4 py-3">
