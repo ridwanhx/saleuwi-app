@@ -22,7 +22,7 @@ export function usePagedList<T>(
     [],
   );
 
-  const { status, periode, jenisIuranId, page } = query;
+  const { status, periode, jenisIuranId, search, page } = query;
 
   /** @returns true bila data berhasil dimuat. */
   const refresh = useCallback(
@@ -31,7 +31,14 @@ export function usePagedList<T>(
       const isStale = () => requestId !== latestRequest.current; // abaikan respons filter lama
       setLoading(true);
       try {
-        const result = await list({ status, periode, jenisIuranId, page, pageSize: BILL_PAGE_SIZE });
+        const result = await list({
+          status,
+          periode,
+          jenisIuranId,
+          search,
+          page,
+          pageSize: BILL_PAGE_SIZE,
+        });
         if (isStale()) return false;
         if (result.ok && Array.isArray(result.data)) {
           setItems(result.data);
@@ -53,7 +60,7 @@ export function usePagedList<T>(
       }
       return false;
     },
-    [list, status, periode, jenisIuranId, page, label, notify],
+    [list, status, periode, jenisIuranId, search, page, label, notify],
   );
 
   useEffect(() => {
