@@ -3,7 +3,8 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Wallet } from "lucide-react";
+import { Printer, Wallet } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { usePaymentDetail } from "../../_hooks/use-payment-detail";
 import type { FeedbackBanner } from "../../_types/payment";
@@ -36,6 +37,7 @@ export function PaymentDetailView({ id, canVerify = false }: PaymentDetailViewPr
   }
 
   const needsVerification = canVerify && payment.status === "PENDING" && Boolean(payment.manual);
+  const isPaid = payment.status === "BERHASIL";
 
   return (
     <div className="space-y-6">
@@ -50,6 +52,22 @@ export function PaymentDetailView({ id, canVerify = false }: PaymentDetailViewPr
               <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
                 <p className="text-sm">Bukti transfer ini menunggu verifikasi bendahara.</p>
                 <Button onClick={() => setVerifyOpen(true)}>Verifikasi Bukti</Button>
+              </CardContent>
+            </Card>
+          )}
+          {isPaid && (
+            <Card>
+              <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+                <p className="text-sm">Pembayaran sudah lunas. Kuitansi digital siap dicetak.</p>
+                <Button>
+                  <Link
+                    href={`/pages/modules/finance/payments/detail/${payment.id}/invoice`}
+                    className="inline-flex items-center gap-2"
+                  >
+                    <Printer className="h-4 w-4" />
+                    Cetak Kuitansi
+                  </Link>
+                </Button>
               </CardContent>
             </Card>
           )}
