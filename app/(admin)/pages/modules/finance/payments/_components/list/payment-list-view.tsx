@@ -80,8 +80,14 @@ export function PaymentListView({ canCreate = false, canVerify = false }: Paymen
         <CardContent className="space-y-4 pt-6">
           <PaymentFiltersBar
             statusFilter={filters.statusFilter}
+            metodeFilter={filters.metodeFilter}
+            periode={filters.periode}
+            search={filters.search}
             hasActiveFilter={filters.hasActiveFilter}
             onStatusChange={filters.setStatusFilter}
+            onMetodeChange={filters.setMetodeFilter}
+            onPeriodeChange={filters.setPeriode}
+            onSearchChange={filters.setSearch}
             onResetFilters={filters.reset}
           />
 

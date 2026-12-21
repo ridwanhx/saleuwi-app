@@ -6,7 +6,6 @@ import type {
   PaymentDetail,
   PaymentMeta,
   QrisResult,
-  StatusFilterId,
   VerifyDecision,
 } from "../_types/payment";
 
@@ -42,14 +41,24 @@ const query = (params: Record<string, string | number | undefined>) => {
 };
 
 export const paymentApi = {
-  list: (params: { status: StatusFilterId; page: number; pageSize: number }) =>
-    request<Payment[]>(
-      `${BASE}${query({
-        status: params.status === "ALL" ? undefined : params.status,
-        page: params.page,
-        pageSize: params.pageSize,
-      })}`,
-    ),
+  list: (params: {
+    status?: string;
+    metode?: string;
+    periode?: string;
+    search?: string;
+    page?: number;
+    pageSize?: number;
+  }) => {
+    const query = new URLSearchParams();
+    if (params.status && params.status !== "ALL") query.set("status", params.status);
+    if (params.metode && params.metode !== "ALL") query.set("metode", params.metode);
+    if (params.periode) query.set("periode", params.periode);
+    if (params.search?.trim()) query.set("search", params.search.trim());
+    if (params.page) query.set("page", String(params.page));
+    if (params.pageSize) query.set("pageSize", String(params.pageSize));
+    const qs = query.toString();
+    return request<Payment[]>(`/api/finance/payments${qs ? `?${qs}` : ""}`);
+  },
 
   getById: (id: string) =>
     request<PaymentDetail>(`${BASE}/${encodeURIComponent(id)}`),

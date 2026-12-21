@@ -6,7 +6,14 @@ import type { FeedbackBanner, Payment } from "../_types/payment";
 import type { PaymentFilters } from "./use-payment-filters";
 
 /** State daftar pembayaran halaman aktif (fetch ulang otomatis saat filter/halaman berubah). */
-export function usePayments({ statusFilter, page, pageSize }: PaymentFilters) {
+export function usePayments({
+  statusFilter,
+  metodeFilter,
+  periode,
+  search,
+  page,
+  pageSize,
+}: PaymentFilters) {
   const [payments, setPayments] = useState<Payment[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -22,7 +29,14 @@ export function usePayments({ statusFilter, page, pageSize }: PaymentFilters) {
     async (isRefresh = false): Promise<boolean> => {
       setLoading(true);
       try {
-        const result = await paymentApi.list({ status: statusFilter, page, pageSize });
+        const result = await paymentApi.list({
+          status: statusFilter,
+          metode: metodeFilter,
+          periode,
+          search,
+          page,
+          pageSize,
+        });
         if (result.ok && Array.isArray(result.data)) {
           setPayments(result.data);
           setTotal(result.meta?.total ?? result.data.length);
@@ -47,7 +61,7 @@ export function usePayments({ statusFilter, page, pageSize }: PaymentFilters) {
       }
       return false;
     },
-    [statusFilter, page, pageSize, notify],
+    [statusFilter, metodeFilter, periode, search, page, pageSize, notify],
   );
 
   useEffect(() => {

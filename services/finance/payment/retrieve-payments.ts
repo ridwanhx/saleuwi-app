@@ -1,9 +1,9 @@
 import { Prisma } from "@/app/generated/prisma/client";
-import { StatusPembayaran } from "@/app/generated/prisma/enums";
+import { MetodePembayaran, StatusPembayaran } from "@/app/generated/prisma/enums";
 import { decryptNoKk } from "@/lib/nik-crypto";
 import prisma from "@/lib/prisma";
 import { maskNoKk } from "@/services/civil-registry/_lib";
-import type { FinanceScopeFilter } from "../_lib";
+import { normalizePeriode, type FinanceScopeFilter } from "../_lib";
 import { expireOverdueMidtransPayments } from "./expire-overdue-payments";
 
 export async function retrievePayments(options?: {
@@ -11,6 +11,9 @@ export async function retrievePayments(options?: {
   rtId?: string;
   kkId?: string;
   status?: StatusPembayaran;
+  metode?: MetodePembayaran;
+  periode?: string;
+  search?: string;
   maskNoKk?: boolean;
   page?: number;
   pageSize?: number;
@@ -20,6 +23,9 @@ export async function retrievePayments(options?: {
   const page = Math.max(1, Math.floor(options?.page ?? 1));
   const pageSize = Math.min(100, Math.max(1, Math.floor(options?.pageSize ?? 20)));
   const shouldMask = options?.maskNoKk ?? true;
+
+  const periodeDate = options?.periode ? normalizePeriode(options.periode) : undefined;
+  const search = options?.search?.trim() || undefined;
 
   const scopeOr: Prisma.PembayaranWhereInput[] = [];
   if (options?.scope && !options.scope.isGlobal) {
@@ -40,6 +46,33 @@ export async function retrievePayments(options?: {
       ...(options?.rtId ? [{ kartuKeluarga: { rtId: options.rtId } }] : []),
       ...(options?.kkId ? [{ kkId: options.kkId }] : []),
       ...(options?.status ? [{ status: options.status }] : []),
+      ...(options?.metode ? [{ metode: options.metode }] : []),
+      ...(periodeDate
+        ? [{ pembayaranTagihan: { some: { tagihan: { periode: periodeDate } } } }]
+        : []),
+      ...(search
+        ? [
+            {
+              OR: [
+                {
+                  midtrans: {
+                    orderId: { contains: search, mode: "insensitive" as const },
+                  },
+                },
+                {
+                  kartuKeluarga: {
+                    warga: {
+                      some: {
+                        hubunganKeluarga: "KEPALA_KELUARGA" as const,
+                        namaLengkap: { contains: search, mode: "insensitive" as const },
+                      },
+                    },
+                  },
+                },
+              ],
+            },
+          ]
+        : []),
     ],
   };
 

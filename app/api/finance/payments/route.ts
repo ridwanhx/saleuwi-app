@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { StatusPembayaran } from "@/app/generated/prisma/enums";
+import { MetodePembayaran, StatusPembayaran } from "@/app/generated/prisma/enums";
 import { extractAuditContext } from "@/lib/audit-context";
 import { getScopeFilters, hasPermission, requirePermission } from "@/lib/authorize";
 import prisma from "@/lib/prisma";
@@ -27,11 +27,33 @@ export async function GET(req: Request) {
       );
     }
 
+    const metodeParam = searchParams.get("metode");
+    if (
+      metodeParam &&
+      !Object.values(MetodePembayaran).includes(metodeParam as MetodePembayaran)
+    ) {
+      return NextResponse.json(
+        { status: false, message: "Nilai metode pembayaran tidak valid" },
+        { status: 400 }
+      );
+    }
+
+    const periodeParam = searchParams.get("periode");
+    if (periodeParam && !/^\d{4}-\d{2}$/.test(periodeParam)) {
+      return NextResponse.json(
+        { status: false, message: "Format periode harus YYYY-MM" },
+        { status: 400 }
+      );
+    }
+
     const result = await retrievePayments({
       scope,
       rtId: searchParams.get("rtId") || undefined,
       kkId: searchParams.get("kkId") || undefined,
       status: (statusParam as StatusPembayaran) || undefined,
+      metode: (metodeParam as MetodePembayaran) || undefined,
+      periode: periodeParam || undefined,
+      search: searchParams.get("search") || undefined,
       maskNoKk,
       page: Number(searchParams.get("page")) || undefined,
       pageSize: Number(searchParams.get("pageSize")) || undefined,
