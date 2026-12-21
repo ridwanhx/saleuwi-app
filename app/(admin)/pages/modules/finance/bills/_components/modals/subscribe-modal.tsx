@@ -36,7 +36,7 @@ const emptyValues = () => ({
 });
 
 const formatKkLabel = (kk: KkOption) => {
-  const head = kk.kepalaKeluarga?.nama?.trim();
+  const head = kk.kepalaKeluarga?.namaLengkap?.trim();
   const rt = kk.rt?.nomor ? `RT ${kk.rt.nomor}` : "";
   return [kk.noKk, head, rt].filter(Boolean).join(" — ");
 };

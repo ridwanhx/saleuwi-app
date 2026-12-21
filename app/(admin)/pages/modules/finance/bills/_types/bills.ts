@@ -105,6 +105,6 @@ export type FeedbackBanner = {
 export type KkOption = {
   id: string;
   noKk: string;
-  kepalaKeluarga?: { nama: string } | null;
-  rt?: { id?: string; nomor?: string } | null;
+  kepalaKeluarga?: { id?: string, namaLengkap: string } | null;
+  rt?: { id?: string; nomor?: number | string } | null;
 };
