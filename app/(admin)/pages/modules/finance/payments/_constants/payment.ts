@@ -53,7 +53,7 @@ export const PAYMENT_ROUTES = {
 export const PAYABLE_BILLS_LIMIT = 100;
 
 export const PROOF_ACCEPT = "image/jpeg,image/png,image/webp,application/pdf";
-export const PROOF_MAX_BYTES = 2 * 1024 * 1024;
+export const PROOF_MAX_BYTES = 1 * 1024 * 1024;
 
 export const BERKAS_API = "/api/attachments";
 

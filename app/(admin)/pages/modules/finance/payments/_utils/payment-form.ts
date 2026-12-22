@@ -19,7 +19,7 @@ export function validateManualForm(values: ManualFormValues, file: File | null):
   if (values.tanggalTransfer > todayLocal()) return "Tanggal transfer tidak boleh di masa depan.";
   if (!file) return PROOF_REQUIRED_MESSAGE;
   if (!PROOF_ACCEPT.split(",").includes(file.type)) return "Format bukti harus JPG, PNG, WEBP, atau PDF.";
-  if (file.size > PROOF_MAX_BYTES) return "Ukuran bukti maksimal 5 MB.";
+  if (file.size > PROOF_MAX_BYTES) return "Ukuran bukti maksimal 1 MB.";
   return null;
 }
 

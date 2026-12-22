@@ -208,7 +208,7 @@ export function CreatePaymentModal({ open, onClose, onSuccess }: CreatePaymentMo
                 <Field
                   id="create-payment-proof"
                   label="Bukti Transfer"
-                  hint="JPG, PNG, WEBP, atau PDF. Maksimal 5 MB."
+                  hint="JPG, PNG, WEBP, atau PDF. Maksimal 1 MB."
                   className="sm:col-span-2"
                 >
                   <input

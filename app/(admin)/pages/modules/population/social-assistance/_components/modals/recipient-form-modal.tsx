@@ -27,7 +27,7 @@ const ALLOWED_TYPES = new Set([
   "image/png",
   "image/webp",
 ]);
-const MAX_FILE_BYTES = 2 * 1024 * 1024; // 2 MB
+const MAX_FILE_BYTES = 1 * 1024 * 1024; // 1 MB
 
 type RecipientFormModalProps = {
   open: boolean;
@@ -77,7 +77,7 @@ export function RecipientFormModal({
       return;
     }
     if (file.size > MAX_FILE_BYTES) {
-      form.setError("Ukuran file maksimal 2 MB.");
+      form.setError("Ukuran file maksimal 1 MB.");
       return;
     }
 
@@ -272,7 +272,7 @@ export function RecipientFormModal({
           <Field
             id={`${idPrefix}-berkas`}
             label="Dokumen Pendukung"
-            hint="Format PDF, JPG, PNG, atau WEBP (maks. 2 MB)."
+            hint="Format PDF, JPG, PNG, atau WEBP (maks. 1 MB)."
             className="sm:col-span-2"
           >
             {values.berkasId ? (

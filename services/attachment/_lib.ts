@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import path from "node:path";
 
-export const MAX_ATTACHMENT_BYTES = 2 * 1024 * 1024; // 2 MB
+export const MAX_ATTACHMENT_BYTES = 1 * 1024 * 1024; // 1 MB
 
 export const ALLOWED_ATTACHMENT_MIMES = new Map<string, string>([
   ["application/pdf", ".pdf"],

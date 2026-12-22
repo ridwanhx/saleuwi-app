@@ -12,7 +12,6 @@ import {
   formatRt,
   formatRupiah,
   getKkTitle,
-  getProofHref,
 } from "../../_utils/payment-formatters";
 import { PaymentStatusBadge } from "../shared/payment-status-badge";
 
@@ -112,18 +111,6 @@ export function PaymentTableRow({ payment, canVerify, onVerify, onPay }: Payment
             >
               <QrCode className="h-4 w-4" />
             </button>
-          )}
-          {manual && (
-            <a
-              href={getProofHref(manual.berkasId)}
-              target="_blank"
-              rel="noopener noreferrer"
-              title="Lihat bukti transfer"
-              aria-label="Lihat bukti"
-              className={ACTION_DEFAULT}
-            >
-              <Eye className="h-4 w-4" />
-            </a>
           )}
           {canVerify && isPendingManual && (
             <button
