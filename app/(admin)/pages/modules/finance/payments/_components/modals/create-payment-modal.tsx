@@ -3,7 +3,8 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
-import { useEffect } from "react";
+import { X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import {
   CONTROL_CLASS,
   PAYABLE_METHODS,
@@ -15,6 +16,7 @@ import { todayLocal } from "../../_utils/payment-form";
 import { formatRupiah } from "../../_utils/payment-formatters";
 import { Field, FormSection } from "../shared/form-field";
 import { FormError } from "../shared/form-error";
+import { ProofPreview } from "../shared/proof-preview";
 import { PayableBillList } from "./payable-bill-list";
 import { QrisResult } from "./qris-result";
 
@@ -27,8 +29,22 @@ type CreatePaymentModalProps = {
 };
 
 export function CreatePaymentModal({ open, onClose, onSuccess }: CreatePaymentModalProps) {
+  const [preview, setPreview] = useState<{ file: File; url: string } | null>(null);
+  const previewUrlRef = useRef<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const clearPreview = () => {
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
+    }
+    setPreview(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
   const form = useCreatePayment({
     onManualSubmitted: (message) => {
+      clearPreview();
       onSuccess(message);
       onClose();
     },
@@ -44,8 +60,37 @@ export function CreatePaymentModal({ open, onClose, onSuccess }: CreatePaymentMo
     }
   }, [open, reset, loadBills]);
 
+  useEffect(() => {
+    return () => {
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current);
+      }
+    };
+  }, []);
+
+  const handleFileChange = (file: File | null) => {
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
+    }
+    form.setFile(file);
+    if (!file) {
+      setPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    previewUrlRef.current = url;
+    setPreview({ file, url });
+  };
+
+  const handleRemoveFile = () => {
+    clearPreview();
+    form.setFile(null);
+  };
+
   const handleClose = () => {
     if (submitting) return;
+    clearPreview();
     // Transaksi QRIS sudah tercatat di server, jadi daftar perlu dimuat ulang saat modal ditutup.
     if (qris) onSuccess(QRIS_CREATED_MESSAGE);
     form.setError(null);
@@ -133,7 +178,22 @@ export function CreatePaymentModal({ open, onClose, onSuccess }: CreatePaymentMo
                   />
                 </Field>
 
-                <Field id="create-payment-sender" label="Nama Pengirim">
+                <Field id="create-payment-date" label="Tanggal Transfer">
+                  <Input
+                    id="create-payment-date"
+                    type="date"
+                    max={todayLocal()}
+                    value={manual.tanggalTransfer}
+                    onChange={(e) => form.setManualField("tanggalTransfer", e.target.value)}
+                    disabled={submitting}
+                  />
+                  </Field>
+                  
+                <Field
+                  id="create-payment-sender"
+                  label="Nama Pengirim"
+                  className="sm:col-span-2"
+                >
                   <Input
                     id="create-payment-sender"
                     type="text"
@@ -145,30 +205,49 @@ export function CreatePaymentModal({ open, onClose, onSuccess }: CreatePaymentMo
                   />
                 </Field>
 
-                <Field id="create-payment-date" label="Tanggal Transfer">
-                  <Input
-                    id="create-payment-date"
-                    type="date"
-                    max={todayLocal()}
-                    value={manual.tanggalTransfer}
-                    onChange={(e) => form.setManualField("tanggalTransfer", e.target.value)}
-                    disabled={submitting}
-                  />
-                </Field>
-
                 <Field
                   id="create-payment-proof"
                   label="Bukti Transfer"
                   hint="JPG, PNG, WEBP, atau PDF. Maksimal 5 MB."
+                  className="sm:col-span-2"
                 >
                   <input
+                    ref={fileInputRef}
                     id="create-payment-proof"
                     type="file"
                     accept={PROOF_ACCEPT}
-                    onChange={(e) => form.setFile(e.target.files?.[0] ?? null)}
+                    onChange={(e) => handleFileChange(e.target.files?.[0] ?? null)}
                     disabled={submitting}
                     className="block w-full text-sm file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-2 file:text-sm file:font-medium"
                   />
+
+                  {preview && (
+                    <div className="mt-2 space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs text-muted-foreground">
+                          Pratinjau file terpilih
+                        </span>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={handleRemoveFile}
+                          disabled={submitting}
+                          className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-destructive"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                          Hapus
+                        </Button>
+                      </div>
+                      <ProofPreview
+                        src={preview.url}
+                        href={preview.url}
+                        fileName={preview.file.name}
+                        mimeType={preview.file.type}
+                        maxHeightClass="max-h-56"
+                      />
+                    </div>
+                  )}
                 </Field>
               </>
             )}

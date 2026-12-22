@@ -15,6 +15,7 @@ import {
 } from "../../_utils/payment-formatters";
 import { Field } from "../shared/form-field";
 import { FormError } from "../shared/form-error";
+import { ProofPreview } from "../shared/proof-preview";
 
 const REJECT_REASON_MESSAGE = "Alasan penolakan wajib diisi.";
 
@@ -79,6 +80,7 @@ export function VerifyPaymentModal({ open, payment, onClose, onSuccess }: Verify
   };
 
   const manual = payment?.manual;
+  const proofHref = manual ? getProofHref(manual.berkasId) : null;
 
   return (
     <Modal
@@ -128,17 +130,20 @@ export function VerifyPaymentModal({ open, payment, onClose, onSuccess }: Verify
                 />
               ))}
             </div>
-            {manual && (
-              <a
-                href={getProofHref(manual.berkasId)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-block pt-1 text-xs font-medium text-primary hover:underline"
-              >
-                Buka bukti: {manual.berkas.namaAsli}
-              </a>
-            )}
           </div>
+
+          {manual && proofHref && (
+            <div className="space-y-1.5">
+              <p className="text-sm font-medium">Bukti Transfer</p>
+              <ProofPreview
+                src={proofHref}
+                href={proofHref}
+                fileName={manual.berkas.namaAsli}
+                mimeType={manual.berkas.mimeType}
+                maxHeightClass="max-h-64"
+              />
+            </div>
+          )}
 
           <Field
             id="verify-payment-note"
