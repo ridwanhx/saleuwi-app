@@ -20,6 +20,7 @@ import type {
 } from "../../_types/social-assistance";
 import { FormError } from "../shared/form-error";
 import { Field, FormSection, SELECT_CLASS, TEXTAREA_CLASS } from "../shared/form-layout";
+import Link from "next/link";
 
 const ALLOWED_TYPES = new Set([
   "application/pdf",
@@ -284,14 +285,14 @@ export function RecipientFormModal({
                   </span>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
-                  <a
+                  <Link
                     href={`/api/attachments/${values.berkasId}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-primary hover:bg-muted"
                   >
                     Lihat <ExternalLink className="h-3 w-3" />
-                  </a>
+                  </Link>
                   <button
                     type="button"
                     onClick={clearAttachment}

@@ -1,28 +1,29 @@
 import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
 import { CurrentYear } from "./current-year";
+import Link from "next/link";
 
 export function BrandCredit({ className }: { className?: string }) {
   return (
     <p className={cn("text-xs text-muted-foreground", className)}>
       Designed &amp; developed by{" "}
-      <a
+      <Link
         href={siteConfig.developer.url}
         target="_blank"
         rel="noopener"
         className="font-semibold text-brand transition-colors hover:text-brand/80 hover:underline"
       >
         {siteConfig.developer.name}
-      </a>{" "}
+      </Link>{" "}
       &bull; Distributed by a{" "}
-      <a
+      <Link
         href={siteConfig.distributor.url}
         target="_blank"
         rel="noopener"
         className="font-semibold text-brand transition-colors hover:text-brand/80 hover:underline"
       >
         {siteConfig.distributor.name}
-      </a>
+      </Link>
       .
     </p>
   );

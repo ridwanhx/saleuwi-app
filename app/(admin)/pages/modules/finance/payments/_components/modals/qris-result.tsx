@@ -8,6 +8,7 @@ import { useMidtransSnap } from "../../_hooks/use-midtrans-snap";
 import { paymentApi } from "../../_services/payment-api";
 import type { QrisResult as QrisResultData } from "../../_types/payment";
 import { formatDate, formatRupiah } from "../../_utils/payment-formatters";
+import Link from "next/link";
 
 const POLL_INTERVAL_MS = 5000;
 const FINAL_STATUSES = new Set(["BERHASIL", "GAGAL", "KEDALUWARSA", "DIBATALKAN"]);
@@ -132,7 +133,7 @@ export function QrisResult({
           <Button type="button" onClick={handleOpenSnap}>
             Buka QRIS &amp; Bayar Sekarang
           </Button>
-          <a
+          <Link
             href={midtrans.qrUrl}
             target="_blank"
             rel="noopener noreferrer"
@@ -140,7 +141,7 @@ export function QrisResult({
           >
             Buka di tab baru
             <ExternalLink className="h-3 w-3" />
-          </a>
+          </Link>
         </div>
       ) : midtrans?.qrUrl ? (
         <Image

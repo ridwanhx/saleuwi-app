@@ -3,6 +3,7 @@ import { Eye, HandHeart, Paperclip, Pencil } from "lucide-react";
 import type { Recipient, RecipientStatus } from "../../_types/social-assistance";
 import { formatPeriod, getFamilyTitle } from "../../_utils/social-assistance-formatters";
 import { RecipientStatusSelect } from "./recipient-status-select";
+import Link from "next/link";
 
 const ACTION_BASE =
   "flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors";
@@ -64,7 +65,7 @@ export function RecipientTableRow({
         <div className="flex flex-col items-start gap-1">
           <span className="font-mono text-xs">{recipient.noReferensi || empty}</span>
           {recipient.attachment && (
-            <a
+            <Link
               href={`/api/attachments/${recipient.attachment.id}`}
               target="_blank"
               rel="noopener noreferrer"
@@ -73,7 +74,7 @@ export function RecipientTableRow({
             >
               <Paperclip className="h-3 w-3 shrink-0" />
               <span className="truncate">{recipient.attachment.namaAsli}</span>
-            </a>
+            </Link>
           )}
         </div>
       </td>

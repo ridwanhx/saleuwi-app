@@ -7,6 +7,7 @@ import { ExternalLink, Paperclip } from "lucide-react";
 import { RECIPIENT_STATUS_LABEL } from "../../_constants/social-assistance";
 import type { Recipient, RecipientStatus } from "../../_types/social-assistance";
 import { formatPeriod, getFamilyTitle } from "../../_utils/social-assistance-formatters";
+import Link from "next/link";
 
 type RecipientDetailModalProps = {
   recipient: Recipient | null;
@@ -102,7 +103,7 @@ export function RecipientDetailModal({ recipient, onClose }: RecipientDetailModa
             Berkas Pendukung
           </h4>
           {attachment ? (
-            <a
+            <Link
               href={`/api/attachments/${attachment.id}`}
               target="_blank"
               rel="noopener noreferrer"
@@ -111,7 +112,7 @@ export function RecipientDetailModal({ recipient, onClose }: RecipientDetailModa
               <Paperclip className="h-4 w-4 shrink-0" />
               <span className="truncate">{attachment.namaAsli}</span>
               <ExternalLink className="h-3.5 w-3.5 shrink-0" />
-            </a>
+            </Link>
           ) : (
             <p className="text-sm text-muted-foreground">Tidak ada berkas pendukung.</p>
           )}

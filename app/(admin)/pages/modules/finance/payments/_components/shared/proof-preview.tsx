@@ -2,12 +2,13 @@
 
 import { ExternalLink, FileText } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 
 type ProofPreviewProps = {
   src: string;
   fileName: string;
   mimeType?: string | null;
-  /** Jika diisi, tampilkan tombol/tautan untuk membuka file ukuran penuh di tab baru. */
+  /** Jika diisi, tampilkan tautan untuk membuka file ukuran penuh di tab baru. */
   href?: string;
   maxHeightClass?: string;
 };
@@ -22,34 +23,35 @@ export function ProofPreview({
   const isImage =
     mimeType?.startsWith("image/") ?? /\.(jpe?g|png|webp|gif)$/i.test(fileName);
 
+  const imageElement = (
+    <Image
+      src={src}
+      alt={`Bukti transfer: ${fileName}`}
+      width={0}
+      height={0}
+      sizes="100vw"
+      unoptimized
+      className={`mx-auto h-auto ${maxHeightClass} w-auto max-w-full rounded object-contain`}
+    />
+  );
+
   return (
     <div className="overflow-hidden rounded-md border border-border bg-muted/30">
       {isImage ? (
         <div className="flex items-center justify-center bg-muted/40 p-2">
           {href ? (
-            <a
+            <Link
               href={href}
               target="_blank"
               rel="noopener noreferrer"
+              prefetch={false}
               className="block w-full"
               title="Klik untuk membuka ukuran penuh"
             >
-              <Image
-                width={100}
-                height={100}
-                src={src}
-                alt={`Bukti transfer: ${fileName}`}
-                className={`mx-auto ${maxHeightClass} w-auto rounded object-contain`}
-              />
-            </a>
+              {imageElement}
+            </Link>
           ) : (
-            <Image
-                width={100}
-                height={100}
-              src={src}
-              alt={`Pratinjau bukti transfer: ${fileName}`}
-              className={`mx-auto ${maxHeightClass} w-auto rounded object-contain`}
-            />
+            imageElement
           )}
         </div>
       ) : (
@@ -69,15 +71,16 @@ export function ProofPreview({
           {fileName}
         </span>
         {href && (
-          <a
+          <Link
             href={href}
             target="_blank"
             rel="noopener noreferrer"
+            prefetch={false}
             className="inline-flex shrink-0 items-center gap-1 font-medium text-primary hover:underline"
           >
             Buka
             <ExternalLink className="h-3.5 w-3.5" />
-          </a>
+          </Link>
         )}
       </div>
     </div>
