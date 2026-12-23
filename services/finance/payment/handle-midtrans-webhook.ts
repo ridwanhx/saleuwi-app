@@ -89,7 +89,12 @@ export async function handleMidtransWebhook(payload: MidtransWebhookPayload) {
               select: { rtId: true, rt: { select: { rwId: true } } },
             },
             pembayaranTagihan: { select: { tagihanId: true } },
-            transaksiKas: { select: { id: true } },
+            transaksiKas: {
+              select: {
+                id: true,
+                koreksi: { select: { id: true }, take: 1 },
+              },
+            },
           },
         },
       },
@@ -100,8 +105,17 @@ export async function handleMidtransWebhook(payload: MidtransWebhookPayload) {
     const payment = midtrans.pembayaran;
     const tagihanIds = payment.pembayaranTagihan.map((pt) => pt.tagihanId);
 
-    // Jika pembayaran sudah BERHASIL sebelumnya, abaikan notifikasi susulan secara idempoten
-    if (payment.status === StatusPembayaran.BERHASIL) {
+    const isSettled =
+      transactionStatus === "settlement" ||
+      (transactionStatus === "capture" && fraudStatus === "accept");
+    const isExpired = transactionStatus === "expire";
+    const isCancelled = transactionStatus === "cancel";
+    const isDenied = transactionStatus === "deny";
+    const isRefunded =
+      transactionStatus === "refund" || transactionStatus === "partial_refund";
+
+    // Jika pembayaran sudah BERHASIL sebelumnya, abaikan notifikasi susulan KECUALI refund
+    if (payment.status === StatusPembayaran.BERHASIL && !isRefunded) {
       await tx.midtransNotifikasiLog.upsert({
         where: {
           orderId_statusCode_transactionStatus: {
@@ -124,15 +138,6 @@ export async function handleMidtransWebhook(payload: MidtransWebhookPayload) {
       return { orderId, outcome: "DUPLIKAT" as const };
     }
 
-    const isSettled =
-      transactionStatus === "settlement" ||
-      (transactionStatus === "capture" && fraudStatus === "accept");
-    const isExpired = transactionStatus === "expire";
-    const isCancelled = transactionStatus === "cancel";
-    const isDenied = transactionStatus === "deny";
-    const isRefunded =
-      transactionStatus === "refund" || transactionStatus === "partial_refund";
-
     const now = new Date();
     const settlementTime = settlementTimeRaw
       ? new Date(settlementTimeRaw.replace(" ", "T") + "+07:00")
@@ -144,7 +149,7 @@ export async function handleMidtransWebhook(payload: MidtransWebhookPayload) {
         transactionId: transactionId ?? undefined,
         transactionStatus,
         fraudStatus: fraudStatus ?? null,
-        settlementTime: isSettled ? settlementTime : null,
+        settlementTime: isSettled ? settlementTime : undefined,
         responsTerakhir: payload as unknown as Prisma.InputJsonValue,
       },
     });
@@ -208,10 +213,66 @@ export async function handleMidtransWebhook(payload: MidtransWebhookPayload) {
           tagihanIds,
         },
       });
-    } else if (isExpired || isCancelled || isDenied || isRefunded) {
+    } else if (isRefunded) {
+      await tx.pembayaran.update({
+        where: { id: payment.id },
+        data: { status: StatusPembayaran.DIBATALKAN },
+      });
+
+      await tx.tagihan.updateMany({
+        where: {
+          id: { in: tagihanIds },
+          status: { in: [StatusTagihan.LUNAS, StatusTagihan.MENUNGGU_VERIFIKASI] },
+        },
+        data: { status: StatusTagihan.BELUM_BAYAR, lunasPada: null },
+      });
+
+      // Catat entri pembalik (KOREKSI_KELUAR) bila transaksi kas masuk sudah tercatat dan belum pernah dikoreksi
+      if (payment.transaksiKas && payment.transaksiKas.koreksi.length === 0) {
+        const kategoriKoreksiKeluar = await tx.kategoriTransaksi.findFirst({
+          where: {
+            rtId: null,
+            kode: "KOREKSI_KELUAR",
+            arah: ArahTransaksi.KELUAR,
+          },
+          select: { id: true },
+        });
+        if (!kategoriKoreksiKeluar) throw new Error("DEFAULT_CATEGORY_NOT_FOUND");
+
+        await tx.transaksiKas.create({
+          data: {
+            rtId: payment.kartuKeluarga.rtId,
+            tanggal: now,
+            kategoriId: kategoriKoreksiKeluar.id,
+            nominal: payment.totalBayar,
+            deskripsi: `Refund pembayaran QRIS ${orderId} (${transactionStatus})`,
+            koreksiDariId: payment.transaksiKas.id,
+            dicatatOleh: payment.diajukanOleh,
+          },
+        });
+      }
+
+      await recordAuditLog(tx, {
+        actorId: null,
+        actorRole: "SYSTEM_WEBHOOK",
+        rwId: payment.kartuKeluarga.rt.rwId,
+        rtId: payment.kartuKeluarga.rtId,
+        aksi: "PAYMENT_REFUNDED_MIDTRANS",
+        entitas: "pembayaran",
+        entitasId: payment.id,
+        ringkasan: `Refund pembayaran QRIS ${orderId} (${transactionStatus}) sebesar Rp${Number(payment.totalBayar)}`,
+        dataBaru: {
+          orderId,
+          transactionId,
+          transactionStatus,
+          tagihanIds,
+          koreksiDariId: payment.transaksiKas?.id ?? null,
+        },
+      });
+    } else if (isExpired || isCancelled || isDenied) {
       const nextStatus = isExpired
         ? StatusPembayaran.KEDALUWARSA
-        : isCancelled || isRefunded
+        : isCancelled
           ? StatusPembayaran.DIBATALKAN
           : StatusPembayaran.GAGAL;
 
