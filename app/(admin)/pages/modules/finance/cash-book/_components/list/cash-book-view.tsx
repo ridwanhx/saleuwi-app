@@ -33,7 +33,6 @@ export function CashBookView({ rtOptions, canManage }: { rtOptions: RtOption[]; 
       (arah === "ALL" || e.kategori.arah === arah) &&
       `${e.deskripsi} ${e.pihakTerkait ?? ""} ${e.kategori.nama}`.toLowerCase().includes(keyword),
   );
-  const reversedIds = new Set(book?.mutasi.flatMap((e) => e.koreksiDariId ?? []));
 
   const money = (value?: number) => (loading || value === undefined ? "-" : formatRupiah(value));
   const stats = [
@@ -115,7 +114,6 @@ export function CashBookView({ rtOptions, canManage }: { rtOptions: RtOption[]; 
         <CardContent className="p-0">
           <CashBookTable
             entries={entries}
-            reversedIds={reversedIds}
             loading={loading}
             canManage={canManage}
             onReverse={setReversing}

@@ -9,13 +9,12 @@ const NUM = "whitespace-nowrap px-4 py-3 text-right tabular-nums";
 
 type CashBookTableProps = {
   entries: (CashEntry & { saldo: number })[];
-  reversedIds: Set<string>;
   loading: boolean;
   canManage: boolean;
   onReverse: (entry: CashEntry) => void;
 };
 
-export function CashBookTable({ entries, reversedIds, loading, canManage, onReverse }: CashBookTableProps) {
+export function CashBookTable({ entries, loading, canManage, onReverse }: CashBookTableProps) {
   if (loading) {
     return <div className="p-8 text-center text-sm text-muted-foreground">Memuat buku kas...</div>;
   }
@@ -48,7 +47,7 @@ export function CashBookTable({ entries, reversedIds, loading, canManage, onReve
         <tbody>
           {entries.map((entry) => {
             const isIn = entry.kategori.arah === "MASUK";
-            const reversed = reversedIds.has(entry.id);
+            const reversed = entry.sudahDikoreksi;
             return (
               <tr key={entry.id} className="border-b border-border last:border-0 hover:bg-muted/50">
                 <td className="whitespace-nowrap px-4 py-3 text-xs">{formatDate(entry.tanggal)}</td>

@@ -8,6 +8,7 @@ export type CashEntry = {
   pihakTerkait: string | null;
   pembayaranId: string | null;
   koreksiDariId: string | null;
+  sudahDikoreksi: boolean;
   kategori: Category;
 };
 export type CashBook = {

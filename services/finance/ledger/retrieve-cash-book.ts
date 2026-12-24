@@ -45,6 +45,7 @@ export async function retrieveCashBook(options: {
         koreksiDariId: true,
         createdAt: true,
         kategori: { select: { id: true, kode: true, nama: true, arah: true } },
+        koreksi: { select: { id: true }, take: 1 },
       },
       orderBy: [{ tanggal: "asc" }, { createdAt: "asc" }],
     }),
@@ -57,12 +58,16 @@ export async function retrieveCashBook(options: {
   let totalMasuk = 0;
   let totalKeluar = 0;
 
-  const mutasi = entries.map(({ nominal, ...item }) => {
+  const mutasi = entries.map(({ nominal, koreksi, ...item }) => {
     const amount = Number(nominal);
     if (item.kategori.arah === ArahTransaksi.MASUK) totalMasuk += amount;
     else totalKeluar += amount;
 
-    return { ...item, nominal: amount };
+    return {
+      ...item,
+      nominal: amount,
+      sudahDikoreksi: koreksi.length > 0,
+    };
   });
 
   const saldoAkhir = saldoAwal + totalMasuk - totalKeluar;
