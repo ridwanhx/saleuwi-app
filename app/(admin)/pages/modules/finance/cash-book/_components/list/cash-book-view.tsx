@@ -8,7 +8,19 @@ import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { ArrowDownCircle, ArrowUpCircle, Landmark, Plus, RefreshCcw, Search, Wallet, X } from "lucide-react";
+import {
+  ArrowDownCircle,
+  ArrowUpCircle,
+  FileDown,
+  FileSpreadsheet,
+  Landmark,
+  Plus,
+  RefreshCcw,
+  Search,
+  Wallet,
+  X,
+} from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { ProofPreview } from "../../../payments/_components/shared/proof-preview";
 import { BERKAS_API } from "../../../payments/_constants/payment";
@@ -59,11 +71,40 @@ export function CashBookView({ rtOptions, canManage }: { rtOptions: RtOption[]; 
     ? `${BERKAS_API}/${encodeURIComponent(previewing.berkasId)}`
     : null;
 
+  const exportQuery =
+    rtId && startDate && endDate
+      ? new URLSearchParams({ rtId, startDate, endDate }).toString()
+      : null;
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <PageHeader title="Buku Kas" description="Saldo awal, mutasi masuk/keluar, dan saldo akhir per periode." />
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {exportQuery && (
+            <>
+              <Button variant="outline" disabled={loading}>
+                <Link
+                  href={`/api/finance/cash-book/export/csv?${exportQuery}`}
+                  prefetch={false}
+                  className="inline-flex items-center gap-2"
+                >
+                  <FileSpreadsheet className="h-4 w-4" />
+                  Export CSV
+                </Link>
+              </Button>
+              <Button variant="outline" disabled={loading}>
+                <Link
+                  href={`/api/finance/cash-book/export/pdf?${exportQuery}`}
+                  prefetch={false}
+                  className="inline-flex items-center gap-2"
+                >
+                  <FileDown className="h-4 w-4" />
+                  Export PDF
+                </Link>
+              </Button>
+            </>
+          )}
           <Button variant="outline" onClick={refresh} disabled={loading}>
             <RefreshCcw className={cn("h-4 w-4", loading && "animate-spin")} />
             Refresh
