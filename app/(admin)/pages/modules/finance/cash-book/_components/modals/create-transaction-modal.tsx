@@ -9,6 +9,7 @@ import { cashBookApi } from "../../_services/cash-book-api";
 import type { Arah, Category } from "../../_types/cash-book";
 import { toDateInput } from "../../_utils/cash-book-utils";
 import { FormError } from "../shared/form-error";
+import { Textarea } from "@/components/ui";
 
 const FORM_ID = "create-transaction-form";
 const LABEL = "block space-y-1.5 text-sm font-medium";
@@ -22,11 +23,26 @@ export function CreateTransactionModal({ rtId, onClose, onSuccess }: Props) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    cashBookApi.categories(rtId).then((result) => {
-      // Kategori koreksi khusus dipakai oleh transaksi pembalik.
-      if (result.ok) setCategories((result.data ?? []).filter((c) => !c.kode.startsWith("KOREKSI_")));
-      else setError(result.message || "Gagal memuat kategori.");
-    });
+    let stale = false;
+
+    cashBookApi
+      .categories(rtId)
+      .then((result) => {
+        if (stale) return;
+        // Kategori koreksi khusus dipakai oleh transaksi pembalik.
+        if (result.ok) {
+          setCategories((result.data ?? []).filter((c) => !c.kode.startsWith("KOREKSI_")));
+        } else {
+          setError(result.message || "Gagal memuat kategori.");
+        }
+      })
+      .catch(() => {
+        if (!stale) setError("Terjadi kesalahan jaringan saat memuat kategori.");
+      });
+
+    return () => {
+      stale = true;
+    };
   }, [rtId]);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -83,7 +99,7 @@ export function CreateTransactionModal({ rtId, onClose, onSuccess }: Props) {
         </label>
         <label className={LABEL}>
           Kategori
-          <Select key={arah} name="kategoriId" required defaultValue="">
+          <Select key={`${rtId}-${arah}`} name="kategoriId" required defaultValue="">
             <option value="" disabled>Pilih kategori</option>
             {categories.filter((c) => c.arah === arah).map((c) => (
               <option key={c.id} value={c.id}>{c.nama}</option>
@@ -99,12 +115,12 @@ export function CreateTransactionModal({ rtId, onClose, onSuccess }: Props) {
           <Input type="number" name="nominal" required min={1} step={1} inputMode="numeric" />
         </label>
         <label className={`${LABEL} sm:col-span-2`}>
-          Uraian
-          <Input name="deskripsi" required maxLength={1000} />
-        </label>
-        <label className={`${LABEL} sm:col-span-2`}>
           Pihak terkait (opsional)
           <Input name="pihakTerkait" maxLength={150} />
+        </label>
+        <label className={`${LABEL} sm:col-span-2`}>
+          Uraian
+          <Textarea name="deskripsi" required maxLength={1000} />
         </label>
       </form>
     </Modal>
