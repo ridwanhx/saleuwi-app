@@ -32,11 +32,13 @@ export function CashBookView({ rtOptions, canManage }: { rtOptions: RtOption[]; 
   const { book, loading, banner, setBanner, refresh } = useCashBook(rtId, startDate, endDate);
 
   const keyword = query.trim().toLowerCase();
-  const entries = withRunningBalance(book?.mutasi ?? [], book?.saldoAwal ?? 0).filter(
-    (e) =>
-      (arah === "ALL" || e.kategori.arah === arah) &&
-      `${e.deskripsi} ${e.pihakTerkait ?? ""} ${e.kategori.nama}`.toLowerCase().includes(keyword),
-  );
+  const entries = withRunningBalance(book?.mutasi ?? [], book?.saldoAwal ?? 0)
+    .reverse()
+    .filter(
+      (e) =>
+        (arah === "ALL" || e.kategori.arah === arah) &&
+        `${e.deskripsi} ${e.pihakTerkait ?? ""} ${e.kategori.nama}`.toLowerCase().includes(keyword),
+    );
 
   const money = (value?: number) => (loading || value === undefined ? "-" : formatRupiah(value));
   const stats = [

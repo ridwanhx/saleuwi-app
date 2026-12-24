@@ -1,9 +1,10 @@
 "use client";
 
+import { Textarea } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
-import { Select } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 import { X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ProofPreview } from "../../../payments/_components/shared/proof-preview";
@@ -11,8 +12,8 @@ import { PROOF_ACCEPT, PROOF_MAX_BYTES } from "../../../payments/_constants/paym
 import { cashBookApi } from "../../_services/cash-book-api";
 import type { Arah, Category } from "../../_types/cash-book";
 import { toDateInput } from "../../_utils/cash-book-utils";
+import { CategoryCombobox } from "../shared/category-combobox";
 import { FormError } from "../shared/form-error";
-import { Textarea } from "@/components/ui";
 
 const FORM_ID = "create-transaction-form";
 const LABEL = "block space-y-1.5 text-sm font-medium";
@@ -23,6 +24,7 @@ type Props = { rtId: string; onClose: () => void; onSuccess: () => void };
 export function CreateTransactionModal({ rtId, onClose, onSuccess }: Props) {
   const [categories, setCategories] = useState<Category[]>([]);
   const [arah, setArah] = useState<Arah>("MASUK");
+  const [kategoriId, setKategoriId] = useState("");
   const [preview, setPreview] = useState<{ file: File; url: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -95,6 +97,7 @@ export function CreateTransactionModal({ rtId, onClose, onSuccess }: Props) {
     const text = (key: string) => String(data.get(key) ?? "").trim();
     const nominal = Number(text("nominal"));
 
+    if (!text("kategoriId")) return setError("Kategori wajib dipilih.");
     if (!Number.isSafeInteger(nominal) || nominal <= 0) {
       return setError("Nominal harus bilangan bulat lebih dari 0.");
     }
@@ -154,22 +157,55 @@ export function CreateTransactionModal({ rtId, onClose, onSuccess }: Props) {
     >
       <form id={FORM_ID} className="grid gap-3.5 px-1 py-1 sm:grid-cols-2" onSubmit={handleSubmit}>
         <div className="sm:col-span-2"><FormError message={error} /></div>
-        <label className={LABEL}>
-          Jenis
-          <Select value={arah} onChange={(e) => setArah(e.target.value as Arah)}>
-            <option value="MASUK">Pemasukan</option>
-            <option value="KELUAR">Pengeluaran</option>
-          </Select>
-        </label>
-        <label className={LABEL}>
-          Kategori
-          <Select key={`${rtId}-${arah}`} name="kategoriId" required defaultValue="">
-            <option value="" disabled>Pilih kategori</option>
-            {categories.filter((c) => c.arah === arah).map((c) => (
-              <option key={c.id} value={c.id}>{c.nama}</option>
-            ))}
-          </Select>
-        </label>
+
+        <div className="space-y-1.5 text-sm font-medium sm:col-span-2">
+          <span>Jenis</span>
+          <div className="grid grid-cols-2 gap-2">
+            {(["MASUK", "KELUAR"] as const).map((option) => {
+              const active = arah === option;
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => {
+                    setArah(option);
+                    setKategoriId("");
+                  }}
+                  className={cn(
+                    "h-10 cursor-pointer rounded-md border text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60",
+                    active
+                      ? option === "MASUK"
+                        ? "border-success bg-success/10 text-success"
+                        : "border-destructive bg-destructive/10 text-destructive"
+                      : "border-input bg-background text-muted-foreground hover:bg-muted",
+                  )}
+                >
+                  {option === "MASUK" ? "Pemasukan" : "Pengeluaran"}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="space-y-1.5 text-sm font-medium sm:col-span-2">
+          <span>Kategori</span>
+          <CategoryCombobox
+            rtId={rtId}
+            arah={arah}
+            categories={categories.filter((c) => c.arah === arah)}
+            value={kategoriId}
+            disabled={submitting}
+            onChange={setKategoriId}
+            onCategoryCreated={(created) =>
+              setCategories((prev) =>
+                prev.some((c) => c.id === created.id) ? prev : [...prev, created],
+              )
+            }
+            onError={setError}
+          />
+        </div>
+
         <label className={LABEL}>
           Tanggal
           <Input type="date" name="tanggal" required defaultValue={toDateInput(new Date())} />

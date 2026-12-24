@@ -1,5 +1,5 @@
 import { BERKAS_API } from "../../payments/_constants/payment";
-import type { CashBook, Category, TransactionPayload } from "../_types/cash-book";
+import type { Arah, CashBook, Category, TransactionPayload } from "../_types/cash-book";
 
 const BASE = "/api/finance/cash-book";
 
@@ -25,6 +25,8 @@ const postJson = (body: unknown): RequestInit => ({
 export const cashBookApi = {
   get: (rtId: string, startDate: string, endDate: string) =>
     request<CashBook>(`${BASE}?${new URLSearchParams({ rtId, startDate, endDate })}`),
+  createCategory: (payload: { rtId: string; nama: string; arah: Arah }) =>
+  request<Category>("/api/finance/transaction-categories", postJson(payload)),
   categories: (rtId: string) =>
     request<Category[]>(`/api/finance/transaction-categories?${new URLSearchParams({ rtId })}`),
   create: (payload: TransactionPayload) => request<unknown>(BASE, postJson(payload)),
