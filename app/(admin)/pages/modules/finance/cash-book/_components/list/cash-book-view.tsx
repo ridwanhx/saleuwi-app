@@ -5,10 +5,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { GradientCard } from "@/components/ui/gradient-card";
 import { Input } from "@/components/ui/input";
+import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { ArrowDownCircle, ArrowUpCircle, Landmark, Plus, RefreshCcw, Search, Wallet, X } from "lucide-react";
 import { useState } from "react";
+import { ProofPreview } from "../../../payments/_components/shared/proof-preview";
+import { BERKAS_API } from "../../../payments/_constants/payment";
 import { useCashBook } from "../../_hooks/use-cash-book";
 import type { Arah, CashEntry, RtOption } from "../../_types/cash-book";
 import { formatRupiah, toDateInput, withRunningBalance } from "../../_utils/cash-book-utils";
@@ -24,6 +27,7 @@ export function CashBookView({ rtOptions, canManage }: { rtOptions: RtOption[]; 
   const [arah, setArah] = useState<Arah | "ALL">("ALL");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [reversing, setReversing] = useState<CashEntry | null>(null);
+  const [previewing, setPreviewing] = useState<CashEntry | null>(null);
 
   const { book, loading, banner, setBanner, refresh } = useCashBook(rtId, startDate, endDate);
 
@@ -48,6 +52,10 @@ export function CashBookView({ rtOptions, canManage }: { rtOptions: RtOption[]; 
     setBanner({ type: "success", text });
     refresh();
   };
+
+  const previewHref = previewing?.berkasId
+    ? `${BERKAS_API}/${encodeURIComponent(previewing.berkasId)}`
+    : null;
 
   return (
     <div className="space-y-6">
@@ -117,6 +125,7 @@ export function CashBookView({ rtOptions, canManage }: { rtOptions: RtOption[]; 
             loading={loading}
             canManage={canManage}
             onReverse={setReversing}
+            onPreviewProof={setPreviewing}
           />
         </CardContent>
       </Card>
@@ -134,6 +143,27 @@ export function CashBookView({ rtOptions, canManage }: { rtOptions: RtOption[]; 
           onClose={() => setReversing(null)}
           onSuccess={() => handleSaved("Transaksi pembalik berhasil dicatat.")}
         />
+      )}
+      {previewing && previewHref && (
+        <Modal
+          open
+          onClose={() => setPreviewing(null)}
+          title="Nota / Bukti Transaksi"
+          description={previewing.deskripsi}
+          footer={
+            <Button type="button" variant="outline" onClick={() => setPreviewing(null)}>
+              Tutup
+            </Button>
+          }
+        >
+          <ProofPreview
+            src={previewHref}
+            href={previewHref}
+            fileName={previewing.berkas?.namaAsli ?? "Bukti transaksi"}
+            mimeType={previewing.berkas?.mimeType}
+            maxHeightClass="max-h-96"
+          />
+        </Modal>
       )}
     </div>
   );

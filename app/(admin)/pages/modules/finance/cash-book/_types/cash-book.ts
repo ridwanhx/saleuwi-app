@@ -1,5 +1,6 @@
 export type Arah = "MASUK" | "KELUAR";
 export type Category = { id: string; nama: string; arah: Arah; kode: string };
+export type CashBerkas = { id: string; namaAsli: string; mimeType: string };
 export type CashEntry = {
   id: string;
   tanggal: string;
@@ -7,6 +8,8 @@ export type CashEntry = {
   deskripsi: string;
   pihakTerkait: string | null;
   pembayaranId: string | null;
+  berkasId: string | null;
+  berkas: CashBerkas | null;
   koreksiDariId: string | null;
   sudahDikoreksi: boolean;
   kategori: Category;
@@ -25,6 +28,7 @@ export type TransactionPayload = {
   nominal: number;
   deskripsi: string;
   pihakTerkait: string | null;
+  berkasId?: string | null;
 };
 export type RtOption = { id: string; label: string };
 export type FeedbackBanner = { type: "success" | "error"; text: string };

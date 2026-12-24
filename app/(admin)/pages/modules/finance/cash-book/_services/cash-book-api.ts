@@ -1,3 +1,4 @@
+import { BERKAS_API } from "../../payments/_constants/payment";
 import type { CashBook, Category, TransactionPayload } from "../_types/cash-book";
 
 const BASE = "/api/finance/cash-book";
@@ -29,4 +30,9 @@ export const cashBookApi = {
   create: (payload: TransactionPayload) => request<unknown>(BASE, postJson(payload)),
   reverse: (id: string, alasan: string) =>
     request<unknown>(`${BASE}/${encodeURIComponent(id)}/reverse`, postJson({ alasan })),
+  uploadProof: (file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return request<{ id: string }>(BERKAS_API, { method: "POST", body: form });
+  },
 };

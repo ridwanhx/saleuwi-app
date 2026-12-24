@@ -42,6 +42,7 @@ export async function retrieveCashBook(options: {
         pihakTerkait: true,
         pembayaranId: true,
         berkasId: true,
+        berkas: { select: { id: true, namaAsli: true, mimeType: true } },
         koreksiDariId: true,
         createdAt: true,
         kategori: { select: { id: true, kode: true, nama: true, arah: true } },
