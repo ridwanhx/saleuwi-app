@@ -120,7 +120,7 @@ export function CreateTransactionModal({ rtId, onClose, onSuccess }: Props) {
         </label>
         <label className={`${LABEL} sm:col-span-2`}>
           Uraian
-          <Textarea name="deskripsi" required maxLength={1000} />
+          <Textarea name="deskripsi" required maxLength={250} />
         </label>
       </form>
     </Modal>
