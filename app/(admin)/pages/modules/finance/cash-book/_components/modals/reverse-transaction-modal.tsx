@@ -1,13 +1,13 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { useState, type FormEvent } from "react";
 import { cashBookApi } from "../../_services/cash-book-api";
 import type { CashEntry } from "../../_types/cash-book";
 import { formatRupiah } from "../../_utils/cash-book-utils";
 import { FormError } from "../shared/form-error";
+import { Textarea } from "@/components/ui";
 
 const FORM_ID = "reverse-transaction-form";
 
@@ -58,7 +58,7 @@ export function ReverseTransactionModal({ entry, onClose, onSuccess }: Props) {
         )}
         <label className="block space-y-1.5 text-sm font-medium">
           Alasan
-          <Input value={alasan} onChange={(e) => setAlasan(e.target.value)} required maxLength={500} />
+          <Textarea value={alasan} onChange={(e) => setAlasan(e.target.value)} required maxLength={500} />
         </label>
       </form>
     </Modal>

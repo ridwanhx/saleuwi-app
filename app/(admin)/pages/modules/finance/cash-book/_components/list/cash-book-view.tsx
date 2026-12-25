@@ -127,11 +127,21 @@ export function CashBookView({ rtOptions, canManage }: { rtOptions: RtOption[]; 
       <Card>
         <CardContent className="space-y-4 pt-6">
           <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
-            <Select aria-label="Pilih RT" value={rtId} onChange={(e) => setRtId(e.target.value)}>
-              {rtOptions.map((rt) => (
-                <option key={rt.id} value={rt.id}>{rt.label}</option>
-              ))}
-            </Select>
+            <div className="lg:w-64">
+              <Input
+                icon={<Search className="h-4 w-4" />}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Cari uraian..."
+              />
+            </div>
+            {rtOptions.length > 1 && (
+              <Select aria-label="Pilih RT" value={rtId} onChange={(e) => setRtId(e.target.value)}>
+                {rtOptions.map((rt) => (
+                  <option key={rt.id} value={rt.id}>{rt.label}</option>
+                ))}
+              </Select>
+            )}
             <Input type="date" aria-label="Tanggal mulai" value={startDate} max={endDate} onChange={(e) => setStartDate(e.target.value)} />
             <Input type="date" aria-label="Tanggal akhir" value={endDate} min={startDate} onChange={(e) => setEndDate(e.target.value)} />
             <Select aria-label="Filter arah" value={arah} onChange={(e) => setArah(e.target.value as Arah | "ALL")}>
@@ -139,9 +149,6 @@ export function CashBookView({ rtOptions, canManage }: { rtOptions: RtOption[]; 
               <option value="MASUK">Pemasukan</option>
               <option value="KELUAR">Pengeluaran</option>
             </Select>
-            <div className="lg:w-64">
-              <Input icon={<Search className="h-4 w-4" />} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cari uraian..." />
-            </div>
           </div>
 
           {banner && (
@@ -167,6 +174,7 @@ export function CashBookView({ rtOptions, canManage }: { rtOptions: RtOption[]; 
             entries={entries}
             loading={loading}
             canManage={canManage}
+            isSearching={Boolean(keyword)}
             onReverse={setReversing}
             onPreviewProof={setPreviewing}
           />
