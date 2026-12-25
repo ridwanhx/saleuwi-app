@@ -20,6 +20,7 @@ import { BillsFiltersBar } from "./bills-filters-bar";
 import { BillsPagination } from "./bills-pagination";
 import { BillsStatsGrid } from "./bills-stats-grid";
 import { BillsToolbar } from "./bills-toolbar";
+import { BillsListHeader } from "./bills-list-header";
 
 type BillsPanelProps = {
   canManage: boolean;
@@ -85,11 +86,14 @@ export function BillsPanel({ canManage, duesTypes }: BillsPanelProps) {
 
   return (
     <div className="space-y-6">
-      <BillsToolbar
-        loading={data.loading}
-        action={canManage ? { label: "Generate Tagihan", onClick: () => setIsGenerateOpen(true) } : undefined}
-        onRefresh={handleRefresh}
-      />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <BillsListHeader />
+        <BillsToolbar
+          loading={data.loading}
+          action={canManage ? { label: "Generate Tagihan", onClick: () => setIsGenerateOpen(true) } : undefined}
+          onRefresh={handleRefresh}
+        />
+      </div>
 
       <BillsStatsGrid stats={stats} />
 

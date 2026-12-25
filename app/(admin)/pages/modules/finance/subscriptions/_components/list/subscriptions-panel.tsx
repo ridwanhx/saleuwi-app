@@ -21,6 +21,7 @@ import { SubscriptionsPagination } from "./subscriptions-pagination";
 import { SubscriptionsStatsGrid } from "./subscriptions-stats-grid";
 import { SubscriptionsToolbar } from "./subscriptions-toolbar";
 import { SubscriptionTable } from "./subscription-table";
+import { SubscriptionsListHeader } from "./subscriptions-list-header";
 
 type SubscriptionsPanelProps = {
   canManage: boolean;
@@ -85,11 +86,14 @@ export function SubscriptionsPanel({ canManage, duesTypes }: SubscriptionsPanelP
 
   return (
     <div className="space-y-6">
-      <SubscriptionsToolbar
-        loading={data.loading}
-        action={canManage ? { label: "Tambah Langganan", onClick: () => setIsCreateOpen(true) } : undefined}
-        onRefresh={handleRefresh}
-      />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <SubscriptionsListHeader />
+        <SubscriptionsToolbar
+          loading={data.loading}
+          action={canManage ? { label: "Tambah Langganan", onClick: () => setIsCreateOpen(true) } : undefined}
+          onRefresh={handleRefresh}
+        />
+      </div>
 
       <SubscriptionsStatsGrid stats={stats} />
 
