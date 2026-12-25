@@ -162,8 +162,9 @@ export const navigation: NavGroup[] = [
         href: "/modules/keuangan",
         icon: FolderOpen,
         children: [
-          { title: "Jenis & Tarif Iuran", href: "/pages/modules/finance/dues-types" },
-          { title: "Langganan & Tagihan", href: "/pages/modules/finance/bills" },
+          { title: "Jenis Iuran", href: "/pages/modules/finance/dues-types" },
+          { title: "Langganan", href: "/pages/modules/finance/subscriptions" },
+          { title: "Tagihan", href: "/pages/modules/finance/bills" },
           { title: "Pembayaran Warga", href: "/pages/modules/finance/payments" },
           { title: "Buku Kas", href: "/pages/modules/finance/cash-book" },
         ],

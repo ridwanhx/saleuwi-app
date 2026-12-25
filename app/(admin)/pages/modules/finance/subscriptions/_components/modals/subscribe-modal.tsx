@@ -6,15 +6,15 @@ import { Modal } from "@/components/ui/modal";
 import { useState, type FormEvent } from "react";
 import { useFormSubmit } from "../../_hooks/use-form-submit";
 import { useKkOptions } from "../../_hooks/use-kk-options";
-import { subscriptionApi } from "../../_services/bills-api";
-import type { DuesTypeOption, KkOption } from "../../_types/bills";
+import { subscriptionApi } from "../../_services/subscriptions-api";
+import type { DuesTypeOption, KkOption } from "../../_types/subscriptions";
 import {
   formatDate,
   formatDuesTypeLabel,
   formatRupiah,
   getActiveTariffs,
   todayInput,
-} from "../../_utils/bills-formatters";
+} from "../../_utils/subscriptions-formatters";
 import { Field, FormSection, SELECT_CLASS } from "../shared/form-field";
 import { FormError } from "../shared/form-error";
 

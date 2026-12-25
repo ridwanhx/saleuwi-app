@@ -1,6 +1,6 @@
 import { EmptyState } from "@/components/ui/empty-state";
 import { Repeat } from "lucide-react";
-import type { Subscription } from "../../_types/bills";
+import type { Subscription } from "../../_types/subscriptions";
 import { SubscriptionTableRow } from "./subscription-table-row";
 
 const TH = "px-4 py-3 text-left font-medium text-muted-foreground";

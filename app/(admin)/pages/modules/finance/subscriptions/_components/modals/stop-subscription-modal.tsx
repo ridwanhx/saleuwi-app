@@ -5,11 +5,11 @@ import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { AlertTriangle } from "lucide-react";
 import { useEffect, useState } from "react";
-import { STOP_REASONS, STOP_REASON_LABEL } from "../../_constants/bills";
+import { STOP_REASONS, STOP_REASON_LABEL } from "../../_constants/subscriptions";
 import { useFormSubmit } from "../../_hooks/use-form-submit";
-import { subscriptionApi } from "../../_services/bills-api";
-import type { StopReason, Subscription } from "../../_types/bills";
-import { formatRupiah, getKkTitle, todayInput } from "../../_utils/bills-formatters";
+import { subscriptionApi } from "../../_services/subscriptions-api";
+import type { StopReason, Subscription } from "../../_types/subscriptions";
+import { formatRupiah, getKkTitle, todayInput } from "../../_utils/subscriptions-formatters";
 import { Field, SELECT_CLASS } from "../shared/form-field";
 import { FormError } from "../shared/form-error";
 

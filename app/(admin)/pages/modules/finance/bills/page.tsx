@@ -7,7 +7,7 @@ import { getSessionUser } from "@/lib/session";
 import { BillsListView } from "./_components/list/bills-list-view";
 
 export const metadata: Metadata = {
-  title: "Langganan & Tagihan",
+  title: "Kelola Tagihan",
 };
 
 async function BillsListContent() {
@@ -18,17 +18,13 @@ async function BillsListContent() {
     return (
       <ForbiddenState
         title="Akses Tagihan Ditolak"
-        description="Anda tidak memiliki izin untuk melihat data langganan dan tagihan iuran."
+        description="Anda tidak memiliki izin untuk melihat data tagihan iuran."
       />
     );
   }
 
   return (
-    <BillsListView
-      canManageBills={hasPermission(user, "tagihan:manage")}
-      canReadSubscriptions={hasPermission(user, "iuran:read")}
-      canManageSubscriptions={hasPermission(user, "iuran:manage")}
-    />
+    <BillsListView canManage={hasPermission(user, "tagihan:manage")} />
   );
 }
 

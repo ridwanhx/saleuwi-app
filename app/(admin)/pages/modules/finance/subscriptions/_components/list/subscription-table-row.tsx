@@ -1,12 +1,12 @@
 import { Badge } from "@/components/ui/badge";
 import { StopCircle } from "lucide-react";
-import { STOP_REASON_LABEL, SUBSCRIPTION_STATUS_LABEL } from "../../_constants/bills";
-import type { Subscription, SubscriptionStatus } from "../../_types/bills";
+import { STOP_REASON_LABEL, SUBSCRIPTION_STATUS_LABEL } from "../../_constants/subscriptions";
+import type { Subscription, SubscriptionStatus } from "../../_types/subscriptions";
 import {
   formatDate,
   formatRupiah,
   getSubscriptionBadgeVariant,
-} from "../../_utils/bills-formatters";
+} from "../../_utils/subscriptions-formatters";
 import { KkCell } from "./kk-cell";
 
 type SubscriptionTableRowProps = {

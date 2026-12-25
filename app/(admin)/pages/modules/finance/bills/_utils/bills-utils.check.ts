@@ -5,7 +5,6 @@ import {
   formatDate,
   formatRt,
   formatRupiah,
-  getActiveTariffs,
   getBillBadgeVariant,
   getRtOptions,
   isOverdue,
@@ -30,20 +29,6 @@ assert.equal(currentPeriode(NOW), "2026-12");
 assert.ok(isOverdue({ status: "BELUM_BAYAR", jatuhTempo: "2026-12-10T00:00:00.000Z" }, NOW));
 assert.ok(!isOverdue({ status: "BELUM_BAYAR", jatuhTempo: "2026-12-17T00:00:00.000Z" }, NOW));
 assert.ok(!isOverdue({ status: "LUNAS", jatuhTempo: "2026-12-10T00:00:00.000Z" }, NOW));
-
-const tariff = (id: string, berlakuSampai: string | null) => ({
-  id,
-  namaKategori: id,
-  nominal: 1,
-  berlakuMulai: "2026-01-01",
-  berlakuSampai,
-});
-assert.deepEqual(
-  getActiveTariffs([tariff("a", null), tariff("b", "2026-06-30"), tariff("c", "2026-12-17")], NOW).map(
-    (t) => t.id,
-  ),
-  ["a", "c"],
-);
 
 const due = (id: string, rtId: string): DuesTypeOption => ({
   id,

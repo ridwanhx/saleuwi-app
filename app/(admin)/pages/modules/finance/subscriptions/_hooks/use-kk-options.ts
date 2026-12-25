@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { kkApi } from "../_services/bills-api";
-import type { KkOption } from "../_types/bills";
+import { kkApi } from "../_services/subscriptions-api";
+import type { KkOption } from "../_types/subscriptions";
 
 type UseKkOptionsParams = {
   enabled?: boolean;

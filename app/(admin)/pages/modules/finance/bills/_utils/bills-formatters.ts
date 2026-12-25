@@ -1,4 +1,4 @@
-import type { DuesTypeOption, KartuKeluargaSummary, Tariff } from "../_types/bills";
+import type { DuesTypeOption, KartuKeluargaSummary } from "../_types/bills";
 
 type BadgeVariant = "success" | "warning" | "info";
 
@@ -17,10 +17,6 @@ export function formatPeriode(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "-";
   return new Intl.DateTimeFormat("id-ID", { month: "short", year: "numeric", timeZone: "UTC" }).format(date);
-}
-
-export function getSubscriptionBadgeVariant(status: string): BadgeVariant {
-  return status.toUpperCase() === "AKTIF" ? "success" : "warning";
 }
 
 export const formatRupiah = (value: number) =>
@@ -64,10 +60,6 @@ export const currentPeriode = (now = new Date()) => now.toISOString().slice(0, 7
 /** Tagihan belum bayar yang jatuh temponya sudah lewat (perbandingan tanggal saja). */
 export const isOverdue = (bill: { status: string; jatuhTempo: string }, now = new Date()) =>
   bill.status === "BELUM_BAYAR" && bill.jatuhTempo.slice(0, 10) < todayInput(now);
-
-/** Tarif yang belum berakhir; yang sudah ditutup tidak relevan untuk langganan baru. */
-export const getActiveTariffs = (tariffs: Tariff[], now = new Date()) =>
-  tariffs.filter((t) => !t.berlakuSampai || t.berlakuSampai.slice(0, 10) >= todayInput(now));
 
 export const formatDuesTypeLabel = (d: DuesTypeOption) =>
   `${d.kode} — ${d.nama} (${formatRt(d.rt.nomor)})`;

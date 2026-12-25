@@ -3,10 +3,6 @@ import type {
   DuesTypeOption,
   GenerateBillsPayload,
   ListQuery,
-  StopSubscriptionPayload,
-  SubscribePayload,
-  Subscription,
-  KkOption,
 } from "../_types/bills";
 
 const FINANCE = "/api/finance";
@@ -49,22 +45,7 @@ export const billApi = {
     ),
 };
 
-export const subscriptionApi = {
-  list: (query?: ListQuery) => request<Subscription[]>(`${FINANCE}/subscriptions${toQuery(query)}`),
-  create: (payload: SubscribePayload) =>
-    request<unknown>(`${FINANCE}/subscriptions`, withJson("POST", payload)),
-  stop: (id: string, payload: StopSubscriptionPayload) =>
-    request<unknown>(
-      `${FINANCE}/subscriptions/${encodeURIComponent(id)}/stop`,
-      withJson("PATCH", payload),
-    ),
-};
-
 export const duesTypeApi = {
   list: () => request<DuesTypeOption[]>(`${FINANCE}/dues-types?pageSize=100`),
 };
 
-export const kkApi = {
-  list: (query?: { rtId?: string; status?: string; search?: string; pageSize?: number }) =>
-    request<KkOption[]>(`/api/civil-registry${toQuery({ pageSize: 100, ...query })}`),
-};

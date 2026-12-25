@@ -4,22 +4,22 @@ import { Card, CardContent } from "@/components/ui/card";
 import { CheckCircle2, Repeat, XCircle } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
-  BILL_PAGE_SIZE,
+  SUBSCRIPTION_PAGE_SIZE,
   SUBSCRIPTION_STATUSES,
   SUBSCRIPTION_STATUS_FILTER_OPTIONS,
-} from "../../_constants/bills";
+} from "../../_constants/subscriptions";
 import { useListFilters } from "../../_hooks/use-list-filters";
 import { usePagedList } from "../../_hooks/use-paged-list";
 import { useStatusCounts } from "../../_hooks/use-status-counts";
-import { subscriptionApi } from "../../_services/bills-api";
-import type { DuesTypeOption, Subscription } from "../../_types/bills";
+import { subscriptionApi } from "../../_services/subscriptions-api";
+import type { DuesTypeOption, Subscription } from "../../_types/subscriptions";
 import { StopSubscriptionModal } from "../modals/stop-subscription-modal";
 import { SubscribeModal } from "../modals/subscribe-modal";
-import { BillsFeedbackBanner } from "./bills-feedback-banner";
-import { BillsFiltersBar } from "./bills-filters-bar";
-import { BillsPagination } from "./bills-pagination";
-import { BillsStatsGrid } from "./bills-stats-grid";
-import { BillsToolbar } from "./bills-toolbar";
+import { SubscriptionsFeedbackBanner } from "./subscriptions-feedback-banner";
+import { SubscriptionsFiltersBar } from "./subscriptions-filters-bar";
+import { SubscriptionsPagination } from "./subscriptions-pagination";
+import { SubscriptionsStatsGrid } from "./subscriptions-stats-grid";
+import { SubscriptionsToolbar } from "./subscriptions-toolbar";
 import { SubscriptionTable } from "./subscription-table";
 
 type SubscriptionsPanelProps = {
@@ -85,17 +85,17 @@ export function SubscriptionsPanel({ canManage, duesTypes }: SubscriptionsPanelP
 
   return (
     <div className="space-y-6">
-      <BillsToolbar
+      <SubscriptionsToolbar
         loading={data.loading}
         action={canManage ? { label: "Tambah Langganan", onClick: () => setIsCreateOpen(true) } : undefined}
         onRefresh={handleRefresh}
       />
 
-      <BillsStatsGrid stats={stats} />
+      <SubscriptionsStatsGrid stats={stats} />
 
       <Card>
         <CardContent className="space-y-4 pt-6">
-          <BillsFiltersBar
+          <SubscriptionsFiltersBar
             status={filters.status}
             statusOptions={SUBSCRIPTION_STATUS_FILTER_OPTIONS}
             jenisIuranId={filters.jenisIuranId}
@@ -109,7 +109,7 @@ export function SubscriptionsPanel({ canManage, duesTypes }: SubscriptionsPanelP
             onResetFilters={filters.reset}
           />
 
-          <BillsFeedbackBanner banner={data.banner} onDismiss={data.dismissBanner} />
+          <SubscriptionsFeedbackBanner banner={data.banner} onDismiss={data.dismissBanner} />
         </CardContent>
 
         <CardContent className="p-0">
@@ -124,9 +124,9 @@ export function SubscriptionsPanel({ canManage, duesTypes }: SubscriptionsPanelP
         </CardContent>
 
         {!data.loading && (
-          <BillsPagination
+          <SubscriptionsPagination
             page={filters.page}
-            pageSize={BILL_PAGE_SIZE}
+            pageSize={SUBSCRIPTION_PAGE_SIZE}
             totalItems={data.total}
             onPageChange={filters.setPage}
           />
