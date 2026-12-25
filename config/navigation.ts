@@ -152,9 +152,10 @@ export const navigation: NavGroup[] = [
         href: "/pages/modules/population",
         icon: FolderOpen,
         children: [
-          { title: "Kelola Kartu Keluarga", href: "/pages/modules/population/civil-registry" },
-          { title: "Kelola Warga", href: "/pages/modules/population/resident" },
-          { title: "Kelola Bantuan Sosial", href: "/pages/modules/population/social-assistance" },
+          { title: "Kartu Keluarga", href: "/pages/modules/population/civil-registry" },
+          { title: "Warga", href: "/pages/modules/population/resident" },
+          { title: "Program Bansos", href: "/pages/modules/population/social-assistance/program" },
+          { title: "Penerima Bansos", href: "/pages/modules/population/social-assistance/recipient" },
         ],
       },
     {

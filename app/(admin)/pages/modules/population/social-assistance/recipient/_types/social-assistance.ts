@@ -22,21 +22,6 @@ export type Program = {
   _count?: { penerima: number };
 };
 
-/** Body request create/update ke /api/social-assistance/programs. */
-export type ProgramPayload = {
-  nama: string;
-  penyelenggara: string | null;
-  deskripsi: string | null;
-  isAktif: boolean;
-};
-
-export type ProgramFormValues = {
-  nama: string;
-  penyelenggara: string;
-  deskripsi: string;
-  isAktif: boolean;
-};
-
 /* ---------- Penerima ---------- */
 
 export type Recipient = {

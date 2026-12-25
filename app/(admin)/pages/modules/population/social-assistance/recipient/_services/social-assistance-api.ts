@@ -2,7 +2,6 @@ import type {
   FamilyCardOption,
   PageMeta,
   Program,
-  ProgramPayload,
   Recipient,
   RecipientPayload,
   RecipientQuery,
@@ -41,10 +40,6 @@ function toQueryString(params: Record<string, string | number | undefined>) {
 
 export const programApi = {
   list: () => request<Program[]>(`${BASE}/programs`),
-  create: (payload: ProgramPayload) =>
-    request<Program>(`${BASE}/programs`, withJson("POST", payload)),
-  update: (id: string, payload: Partial<ProgramPayload>) =>
-    request<Program>(byId("programs", id), withJson("PATCH", payload)),
 };
 
 export const recipientApi = {

@@ -4,8 +4,8 @@ import { Suspense } from "react";
 import { ForbiddenState } from "@/components/auth/forbidden-state";
 import { hasPermission } from "@/lib/authorize";
 import { getSessionUser } from "@/lib/session";
-import { ProgramListView } from "../_components/programs/program-list-view";
-import { PageFallback } from "../_components/shared/page-fallback";
+import { ProgramListView } from "./_components/programs/program-list-view";
+import { PageFallback } from "./_components/shared/page-fallback";
 
 export const metadata: Metadata = {
   title: "Program Bansos",
