@@ -7,7 +7,6 @@ import {
   formatRupiah,
   getSubscriptionBadgeVariant,
 } from "../../_utils/subscriptions-formatters";
-import { KkCell } from "./kk-cell";
 
 type SubscriptionTableRowProps = {
   subscription: Subscription;
@@ -21,50 +20,53 @@ export function SubscriptionTableRow({ subscription, canManage, onStop }: Subscr
     SUBSCRIPTION_STATUS_LABEL[subscription.status as SubscriptionStatus] ?? subscription.status;
 
   return (
-    <tr className="border-b border-border last:border-0 hover:bg-muted/50">
-      <td className="px-4 py-3">
-        <KkCell kk={subscription.kartuKeluarga} />
-      </td>
+    <div className="grid grid-cols-2 items-center gap-x-4 gap-y-3 rounded-lg border border-border bg-background px-4 py-3 sm:grid-cols-[minmax(160px,1.8fr)_minmax(130px,1.3fr)_minmax(110px,1fr)_minmax(110px,1fr)_auto]">
+      <div className="min-w-0">
+        <p className="text-[11px] text-muted-foreground">Jenis Iuran</p>
+        <p className="truncate font-medium">{subscription.jenisIuran.nama}</p>
+        <p className="font-mono text-[11px] text-muted-foreground">
+          Kode: {subscription.jenisIuran.kode}
+        </p>
+      </div>
 
-      <td className="px-4 py-3">
-        <p className="font-medium">{subscription.jenisIuran.nama}</p>
-        <p className="font-mono text-xs text-muted-foreground">{subscription.jenisIuran.kode}</p>
-      </td>
+      <div className="min-w-0">
+        <p className="text-[11px] text-muted-foreground">Tarif / Bulan</p>
+        <p className="font-medium tabular-nums">{formatRupiah(subscription.tarifIuran.nominal)}</p>
+        <p className="truncate text-[11px] text-muted-foreground">
+          {subscription.tarifIuran.namaKategori}
+        </p>
+      </div>
 
-      <td className="px-4 py-3">
-        <p className="font-medium">{formatRupiah(subscription.tarifIuran.nominal)}</p>
-        <p className="text-xs text-muted-foreground">{subscription.tarifIuran.namaKategori}</p>
-      </td>
+      <div>
+        <p className="text-[11px] text-muted-foreground">Mulai Sejak</p>
+        <p className="text-sm">{formatDate(subscription.tanggalMulai)}</p>
+      </div>
 
-      <td className="px-4 py-3 text-xs">{formatDate(subscription.tanggalMulai)}</td>
-
-      <td className="px-4 py-3">
+      <div>
+        <p className="mb-1 text-[11px] text-muted-foreground">Status</p>
         <Badge variant={getSubscriptionBadgeVariant(subscription.status)}>{statusLabel}</Badge>
         {!isActive && (
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="mt-1 text-[11px] text-muted-foreground">
             {formatDate(subscription.tanggalBerhenti)}
             {subscription.alasanBerhenti && ` · ${STOP_REASON_LABEL[subscription.alasanBerhenti]}`}
           </p>
         )}
-      </td>
+      </div>
 
       {canManage && (
-        <td className="px-4 py-3">
-          <div className="flex items-center justify-end">
-            {isActive && (
-              <button
-                type="button"
-                onClick={() => onStop(subscription)}
-                aria-label="Hentikan langganan"
-                title="Hentikan langganan"
-                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-              >
-                <StopCircle className="h-4 w-4" />
-              </button>
-            )}
-          </div>
-        </td>
+        <div className="col-span-2 flex justify-end border-t border-border pt-2 sm:col-span-1 sm:border-t-0 sm:pt-0">
+          {isActive && (
+            <button
+              type="button"
+              onClick={() => onStop(subscription)}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-destructive/20 px-2.5 py-1.5 text-xs font-medium text-destructive transition-colors hover:bg-destructive/10"
+            >
+              <StopCircle className="h-3.5 w-3.5" />
+              Hentikan
+            </button>
+          )}
+        </div>
       )}
-    </tr>
+    </div>
   );
 }
