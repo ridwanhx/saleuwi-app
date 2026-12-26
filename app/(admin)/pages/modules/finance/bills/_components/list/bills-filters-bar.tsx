@@ -3,7 +3,6 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { RefreshCcw, Search } from "lucide-react";
 import type { DuesTypeOption } from "../../_types/bills";
-import { formatDuesTypeLabel } from "../../_utils/bills-formatters";
 
 type BillsFiltersBarProps = {
   status: string;
@@ -36,6 +35,14 @@ export function BillsFiltersBar({
   onJenisIuranChange,
   onResetFilters,
 }: BillsFiltersBarProps) {
+  const showRt = new Set(duesTypes.map((d) => d.rtId)).size > 1;
+
+  const formatFilterDuesLabel = (d: DuesTypeOption) => {
+    if (!showRt) return d.nama;
+    const rtLabel = `RT ${String(d.rt.nomor).padStart(2, "0")}`;
+    return `${d.nama} · ${rtLabel}`;
+  };
+
   return (
     <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
       <div className="flex flex-1 flex-col gap-3 md:flex-row md:flex-wrap md:items-center">
@@ -70,7 +77,7 @@ export function BillsFiltersBar({
           <option value="">Semua jenis iuran</option>
           {duesTypes.map((d) => (
             <option key={d.id} value={d.id}>
-              {formatDuesTypeLabel(d)}
+              {formatFilterDuesLabel(d)}
             </option>
           ))}
         </Select>
