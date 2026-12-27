@@ -119,3 +119,34 @@ export type PaymentDetail = Payment & {
     deskripsi: string;
   } | null;
 };
+
+export type PaymentTableProps = {
+  payments: Payment[];
+  loading: boolean;
+  hasActiveFilter: boolean;
+  canVerify: boolean;
+  onVerify: (payment: Payment) => void;
+  onPay: (payment: Payment) => void;
+  onResetFilters: () => void;
+};
+
+export type MonthPaymentGroup = {
+  key: string; // YYYY-MM
+  year: string; // YYYY
+  label: string; // contoh: "Desember 2026"
+  isCurrent: boolean;
+  pendingCount: number;
+  successCount: number;
+  successTotal: number;
+  items: Payment[];
+};
+
+export type YearPaymentGroup = {
+  year: string;
+  isCurrent: boolean;
+  totalCount: number;
+  pendingCount: number;
+  successCount: number;
+  successTotal: number;
+  months: MonthPaymentGroup[];
+};

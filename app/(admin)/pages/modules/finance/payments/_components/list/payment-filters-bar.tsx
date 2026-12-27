@@ -37,8 +37,8 @@ export function PaymentFiltersBar({
 }: PaymentFiltersBarProps) {
   return (
     <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-      <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="relative">
+      <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center">
+        <div className="relative w-full md:w-64">
           <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             type="search"
@@ -50,17 +50,20 @@ export function PaymentFiltersBar({
           />
         </div>
 
-        <Input
-          type="month"
-          aria-label="Filter berdasarkan periode tagihan"
-          value={periode}
-          onChange={(e) => onPeriodeChange(e.target.value)}
-        />
+        <div className="w-full md:w-44">
+          <Input
+            type="month"
+            aria-label="Filter berdasarkan periode tagihan"
+            value={periode}
+            onChange={(e) => onPeriodeChange(e.target.value)}
+          />
+        </div>
 
         <Select
           aria-label="Filter berdasarkan metode pembayaran"
           value={metodeFilter}
           onChange={(e) => onMetodeChange(e.target.value)}
+          className="w-full md:w-auto"
         >
           {METHOD_FILTER_OPTIONS.map((option) => (
             <option key={option.id} value={option.id}>
@@ -73,6 +76,7 @@ export function PaymentFiltersBar({
           aria-label="Filter berdasarkan status pembayaran"
           value={statusFilter}
           onChange={(e) => onStatusChange(e.target.value as StatusFilterId)}
+          className="w-full md:w-auto"
         >
           {STATUS_FILTER_OPTIONS.map((option) => (
             <option key={option.id} value={option.id}>
