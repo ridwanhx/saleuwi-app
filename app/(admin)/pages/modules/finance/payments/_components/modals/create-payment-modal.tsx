@@ -28,7 +28,11 @@ type CreatePaymentModalProps = {
   onSuccess: (message: string) => void;
 };
 
-export function CreatePaymentModal({ open, onClose, onSuccess }: CreatePaymentModalProps) {
+export function CreatePaymentModal({
+  open,
+  onClose,
+  onSuccess
+}: CreatePaymentModalProps) {
   const [preview, setPreview] = useState<{ file: File; url: string } | null>(null);
   const previewUrlRef = useRef<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);

@@ -5,7 +5,6 @@ import { RefreshCcw, Search } from "lucide-react";
 import { METHOD_LABEL, STATUS_FILTER_OPTIONS } from "../../_constants/payment";
 import type { StatusFilterId } from "../../_types/payment";
 
-// Dummy Commit
 const METHOD_FILTER_OPTIONS = [
   { id: "ALL", label: "Semua metode" },
   ...Object.entries(METHOD_LABEL).map(([id, label]) => ({ id, label })),
