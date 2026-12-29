@@ -22,7 +22,10 @@ type PaymentListViewProps = {
 };
 
 /** Komposisi halaman pembayaran warga: state & logika ada di _hooks, tampilan di komponen anak. */
-export function PaymentListView({ canCreate = false, canVerify = false }: PaymentListViewProps) {
+export function PaymentListView({
+  canCreate = false,
+  canVerify = false
+}: PaymentListViewProps) {
   const filters = usePaymentFilters();
   const data = usePayments(filters);
   const stats = usePaymentStats();

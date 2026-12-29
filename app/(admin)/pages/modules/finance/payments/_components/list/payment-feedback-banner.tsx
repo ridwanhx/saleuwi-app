@@ -7,7 +7,11 @@ type PaymentFeedbackBannerProps = {
   onDismiss: () => void;
 };
 
-export function PaymentFeedbackBanner({ banner, onDismiss }: PaymentFeedbackBannerProps) {
+export function PaymentFeedbackBanner(
+  {
+    banner,
+    onDismiss
+  }: PaymentFeedbackBannerProps) {
   if (!banner) return null;
 
   const isSuccess = banner.type === "success";

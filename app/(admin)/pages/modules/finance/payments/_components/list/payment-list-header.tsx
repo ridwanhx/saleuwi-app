@@ -10,7 +10,12 @@ type PaymentListHeaderProps = {
   onCreate: () => void;
 };
 
-export function PaymentListHeader({ loading, canCreate, onRefresh, onCreate }: PaymentListHeaderProps) {
+export function PaymentListHeader({
+  loading,
+  canCreate,
+  onRefresh,
+  onCreate
+}: PaymentListHeaderProps) {
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <PageHeader
