@@ -19,6 +19,7 @@ const ERRORS: Record<string, [string, number]> = {
     400,
   ],
   USER_ALREADY_EXISTS: ["Akun sudah terdaftar. Silakan login", 409],
+  NO_ACTIVE_ROLE: ["Akun belum memiliki peran aktif. Silakan hubungi pengurus RT/RW.", 403],
 };
 
 export function errorResponse(error: unknown, label: string, fallback: string) {
