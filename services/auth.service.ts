@@ -245,6 +245,10 @@ export async function authenticateUser(payload: { identifier: string; password: 
     throw new Error(user.status === StatusUser.TERKUNCI ? "ACCOUNT_LOCKED" : "ACCOUNT_INACTIVE");
   }
 
+  if (user.userRoles.length === 0) {
+    throw new Error("NO_ACTIVE_ROLE");
+  }
+
   await prisma.user.update({
     where: { id: user.id },
     data: { lastLoginAt: now, failedLoginCount: 0, lockedUntil: null },
@@ -258,5 +262,7 @@ export async function retrieveSessionUser(id: string) {
   if (!userId) return null;
 
   const user = await findAuthUser({ id: userId, deletedAt: null });
-  return user && user.status === StatusUser.AKTIF ? toAuthUser(user) : null;
+  return user && user.status === StatusUser.AKTIF && user.userRoles.length > 0
+    ? toAuthUser(user)
+    : null;
 }
