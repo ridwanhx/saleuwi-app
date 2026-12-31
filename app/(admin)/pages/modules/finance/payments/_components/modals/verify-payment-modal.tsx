@@ -35,7 +35,15 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function VerifyPaymentModal({ open, payment, onClose, onSuccess }: VerifyPaymentModalProps) {
+// dummy commit
+
+export function VerifyPaymentModal({
+  open,
+  payment,
+  onClose,
+  onSuccess 
+}: VerifyPaymentModalProps) {
+
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
