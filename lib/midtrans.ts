@@ -87,3 +87,71 @@ export function verifyMidtransSignature(params: {
   if (a.length !== b.length) return false;
   return timingSafeEqual(a, b);
 }
+
+export function createMidtransSignature(params: {
+  orderId: string;
+  statusCode: string;
+  grossAmount: string;
+}): string {
+  const { serverKey } = getMidtransConfig();
+  const secretKey = process.env.MIDTRANS_SECRET_KEY?.trim() || serverKey;
+
+  const raw = `${params.orderId}${params.statusCode}${params.grossAmount}${secretKey}`;
+  return createHash("sha512").update(raw).digest("hex");
+}
+
+export type MidtransStatusResponse = {
+  status_code?: string;
+  status_message?: string;
+  order_id?: string;
+  gross_amount?: string;
+  transaction_status?: string;
+  fraud_status?: string;
+  transaction_id?: string;
+  settlement_time?: string;
+};
+
+export async function checkMidtransStatus(
+  orderId: string,
+): Promise<MidtransStatusResponse> {
+  const { serverKey, baseUrl } = getMidtransConfig();
+  const auth = Buffer.from(`${serverKey}:`).toString("base64");
+
+  const res = await fetch(
+    `${baseUrl}/v2/${encodeURIComponent(orderId)}/status`,
+    {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        Authorization: `Basic ${auth}`,
+      },
+      cache: "no-store",
+    },
+  );
+
+  const data = (await res.json().catch(() => ({}))) as MidtransStatusResponse;
+
+  if (res.status === 401 || res.status === 403) {
+    console.error("[Midtrans Status Check Forbidden]", {
+      baseUrl,
+      orderId,
+      httpStatus: res.status,
+      data,
+    });
+    throw new Error("MIDTRANS_STATUS_FORBIDDEN");
+  }
+
+  if (!res.ok && res.status !== 404) {
+    console.error("[Midtrans Status Check Failed]", {
+      baseUrl,
+      orderId,
+      httpStatus: res.status,
+      data,
+    });
+    throw new Error(
+      `MIDTRANS_STATUS_FAILED:${data.status_message ?? res.status}`,
+    );
+  }
+
+  return data;
+}

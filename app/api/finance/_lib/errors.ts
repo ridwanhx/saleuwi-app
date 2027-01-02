@@ -93,6 +93,16 @@ const ERROR_MAP: Record<string, { status: number; message: string }> = {
     status: 409,
     message: "Laporan sudah dipublikasikan",
   },
+
+  MIDTRANS_STATUS_FORBIDDEN: {
+  status: 502,
+  message:
+    "Akses cek status Midtrans ditolak. Periksa izin Server Key / Core API di Dashboard Midtrans atau kirim ulang notifikasi.",
+  },
+  NOT_MIDTRANS_PAYMENT: {
+    status: 400,
+    message: "Sinkronisasi status hanya tersedia untuk pembayaran Midtrans (QRIS).",
+  },
 };
 
 export function financeErrorResponse(

@@ -77,6 +77,15 @@ export const paymentApi = {
   verify: (id: string, payload: { keputusan: VerifyDecision; catatanVerifikasi?: string }) =>
     request<unknown>(`${BASE}/${encodeURIComponent(id)}/verify`, withJson("PATCH", payload)),
 
+  sync: (id: string) =>
+    request<{
+      orderId: string;
+      synced: boolean;
+      outcome: string;
+      transactionStatus: string;
+      statusMessage?: string;
+    }>(`${BASE}/${encodeURIComponent(id)}/sync`, { method: "POST" }),
+
   uploadProof: (file: File) => {
     const form = new FormData();
     form.append("file", file);
