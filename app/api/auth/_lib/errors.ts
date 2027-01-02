@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
-// kode error service -> [pesan, HTTP status]
+// kode error service 
+// format: [pesan, HTTP status] (dikemas dalam bentuk array)
 const ERRORS: Record<string, [string, number]> = {
   UNAUTHENTICATED: ["Sesi tidak valid, silakan login kembali", 401],
   IDENTIFIER_REQUIRED: ["NIK, email, atau no. HP wajib diisi", 400],
